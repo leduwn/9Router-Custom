@@ -985,6 +985,7 @@ Schema version:     5
 - Docker: giữ build local và dữ liệu bind mount. Ba backup SQLite online và archive đều qua integrity/checksum, lưu dưới `/root/9router-upd009-20261204T020403Z-fyhw` (duwnpanel) và `/root/9router-upd009-20261204T020405Z-OXlf` (tungpanel); image đang chạy có tag rollback.
 - Test: 206/206 custom và 122/122 upstream mục tiêu đạt (24 suite). Ping tiếp tục sau chunk đầu tại blank-line SSE, có kiểm thử separator LF/CRLF bị chia qua nhiều chunk, không chèn vào dữ liệu chưa hoàn chỉnh.
 - Đối chiếu timeout upstream: không thay đổi `runtimeConfig.js`, `streamHandler.js`, `proxyFetch.js`, `/v1/messages`, `custom-server.js` hoặc `next.config.mjs` trong khoảng `1855aa44..5ae63d22`. Gemini long-decode là continuation khi hết output, không thay heartbeat chống idle Cloudflare.
+- Bổ sung phát hiện tại VPS: tungpanel dùng `Dockerfile.browser` (Chromium, shm 1GB, `NINEROUTER_BROWSER_BIN`) cùng bản vá Muse JSON keepalive chưa commit. Đã backup source và đưa lại bản vá vào source custom; 4 test riêng Muse và 23 test ảnh đạt. Giữ cấu hình browser ở tungpanel, thay base image gốc bằng image build từ source Duwn.
 - Conflict duy nhất: `package.json`, giữ version 0.5.123 và mô tả Duwn. Production build và triển khai đang thực hiện.
 
 ### UPD-008 — Update lên upstream `v0.5.119`

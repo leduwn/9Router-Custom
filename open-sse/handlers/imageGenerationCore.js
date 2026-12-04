@@ -4,6 +4,7 @@ import { refreshWithRetry } from "../services/tokenRefresh.js";
 import { getExecutor } from "../executors/index.js";
 import { getImageAdapter } from "./imageProviders/index.js";
 import { urlToBase64 } from "./imageProviders/_base.js";
+import { createJsonKeepaliveResponse } from "../utils/jsonKeepalive.js";
 
 function serializeRequestBody(requestBody) {
   if (typeof FormData !== "undefined" && requestBody instanceof FormData) return requestBody;
@@ -54,44 +55,60 @@ export async function handleImageGenerationCore({
 
   // Executor-delegating adapters: skip manual URL/headers/body, use the proven executor flow
   if (adapter.useExecutor && adapter.executeViaExecutor) {
-    try {
-      log?.debug?.("IMAGE", `${provider.toUpperCase()} | ${model} | prompt="${body.prompt.slice(0, 50)}..." (executor)`);
-      const responseBody = await adapter.executeViaExecutor(model, body, credentials, log);
-      if (onRequestSuccess) await onRequestSuccess();
-      const normalized = adapter.normalize(responseBody, body.prompt);
-      const finalBody = (normalized.created && Array.isArray(normalized.data)) ? normalized : responseBody;
+    const execution = (async () => {
+      try {
+        log?.debug?.("IMAGE", `${provider.toUpperCase()} | ${model} | prompt="${body.prompt.slice(0, 50)}..." (executor)`);
+        const responseBody = await adapter.executeViaExecutor(model, body, credentials, log);
+        if (onRequestSuccess) await onRequestSuccess();
+        const normalized = adapter.normalize(responseBody, body.prompt);
+        const finalBody = (normalized.created && Array.isArray(normalized.data)) ? normalized : responseBody;
 
-      if (binaryOutput) {
-        const first = finalBody.data?.[0];
-        let b64 = first?.b64_json;
-        if (!b64 && first?.url) {
-          try { b64 = await urlToBase64(first.url); } catch {}
+        if (binaryOutput) {
+          const first = finalBody.data?.[0];
+          let b64 = first?.b64_json;
+          if (!b64 && first?.url) {
+            try { b64 = await urlToBase64(first.url); } catch {}
+          }
+          if (b64) {
+            const buf = Buffer.from(b64, "base64");
+            const fmt = (body.output_format || "png").toLowerCase();
+            const mime = fmt === "jpeg" || fmt === "jpg" ? "image/jpeg" : fmt === "webp" ? "image/webp" : "image/png";
+            return {
+              success: true,
+              response: new Response(buf, {
+                headers: { "Content-Type": mime, "Content-Disposition": `inline; filename="image.${fmt === "jpeg" ? "jpg" : fmt}"`, "Access-Control-Allow-Origin": "*" },
+              }),
+            };
+          }
         }
-        if (b64) {
-          const buf = Buffer.from(b64, "base64");
-          const fmt = (body.output_format || "png").toLowerCase();
-          const mime = fmt === "jpeg" || fmt === "jpg" ? "image/jpeg" : fmt === "webp" ? "image/webp" : "image/png";
-          return {
-            success: true,
-            response: new Response(buf, {
-              headers: { "Content-Type": mime, "Content-Disposition": `inline; filename="image.${fmt === "jpeg" ? "jpg" : fmt}"`, "Access-Control-Allow-Origin": "*" },
-            }),
-          };
-        }
+
+        return {
+          success: true,
+          response: new Response(JSON.stringify(finalBody), {
+            headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+          }),
+        };
+      } catch (error) {
+        const status = error.status || HTTP_STATUS.BAD_GATEWAY;
+        const errMsg = formatProviderError(error, provider, model, status);
+        log?.debug?.("IMAGE", `Executor error: ${errMsg}`);
+        return createErrorResult(status, errMsg, error.resetsAtMs);
       }
+    })();
 
-      return {
-        success: true,
-        response: new Response(JSON.stringify(finalBody), {
-          headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+    if (provider === "muse-web" && !binaryOutput) {
+      let timeout;
+      const quickResult = await Promise.race([
+        execution,
+        new Promise((resolve) => {
+          timeout = setTimeout(() => resolve(null), 5000);
         }),
-      };
-    } catch (error) {
-      const status = error.status || HTTP_STATUS.BAD_GATEWAY;
-      const errMsg = formatProviderError(error, provider, model, status);
-      log?.debug?.("IMAGE", `Executor error: ${errMsg}`);
-      return createErrorResult(status, errMsg, error.resetsAtMs);
+      ]);
+      clearTimeout(timeout);
+      if (quickResult) return quickResult;
+      return { success: true, response: createJsonKeepaliveResponse(execution) };
     }
+    return await execution;
   }
 
   let url;
