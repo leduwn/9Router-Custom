@@ -10,13 +10,13 @@ File này là nguồn theo dõi chính cho mọi lần đồng bộ 9Router gố
 
 | Trường | Giá trị |
 |---|---|
-| Phiên bản tài liệu | 2.3 |
+| Phiên bản tài liệu | 2.4 |
 | Cập nhật gần nhất | 2026-12-04 |
 | Upstream base đã hoàn thành gần nhất | `v0.5.123` / `5ae63d22` |
-| Custom snapshot đã hoàn thành gần nhất | `origin/main` / `cdcb53e2` (mã đã triển khai) |
+| Custom snapshot đã hoàn thành gần nhất | `origin/main` / `13299a5f` (mã tính năng đã triển khai cả ba instance; commit tài liệu sau đó không đổi runtime) |
 | Đợt update upstream đang hoạt động | Không có — `UPD-009` đã hoàn thành |
 | Nơi ghi tiến độ | Mục 16 — Nhật ký update |
-| Custom mới sau UPD-009 | System Prompts theo combo/model — code `13299a5f`, đã kiểm thử; rollout theo báo cáo verification |
+| Custom mới sau UPD-009 | System Prompts theo combo/model — code `13299a5f`, HOÀN THÀNH kiểm thử và rollout cả ba instance |
 
 ### Quy tắc bắt buộc khi có bản gốc mới
 
@@ -44,7 +44,7 @@ Ngoại lệ: BỊ CHẶN hoặc HỦY
 - Nhánh được dùng làm nguồn sự thật cho lần triển khai gần nhất: `main` (`goc` là mốc custom lịch sử).
 - Snapshot đã xác minh trực tiếp từ GitHub gần nhất ngày 2026-09-07: `f88330f843e4469093247a91a332a949287192ed`
 - Điểm bắt đầu của bản custom: tag upstream `v0.5.45`, commit `6fcd2733`
-- Upstream base hiện tại sau UPD-009: `v0.5.123` / `5ae63d22`; mã custom chạy thật: `cdcb53e2`.
+- Upstream base hiện tại sau UPD-009: `v0.5.123` / `5ae63d22`; mã custom chạy thật sau tính năng System Prompts: `13299a5f`.
 - Phạm vi lịch sử từ `v0.5.45` đến `origin/goc`: 175 commit, 440 file, 28011 dòng thêm và 4514 dòng xóa.
 - Trạng thái file trong các thư mục local không được dùng để kết luận nội dung tài liệu này. Mọi mô tả về mã nguồn bên dưới dựa trên object Git của `origin/goc`, không dựa trên working tree.
 
@@ -932,7 +932,7 @@ Không phải mọi kết quả chứa `9router` đều cần đổi. Các tên 
 ## 14. Trạng thái Git và phạm vi bàn giao
 
 - Năm commit ở Mục 3 là các mốc custom ban đầu; các merge upstream và bản vá tiếp theo được ghi đầy đủ tại Mục 16.
-- Mã triển khai được xác minh tại `origin/main` / `cdcb53e2`; `origin/goc` / `013dfd62` là mốc lịch sử của UPD-004.
+- Mã triển khai được xác minh tại `origin/main` / `13299a5f`; `origin/goc` / `013dfd62` là mốc lịch sử của UPD-004.
 - Tài liệu không kết luận các thay đổi local ngoài lịch sử đã ghi là do custom Duwn.
 - Không có API key, mật khẩu, token truy cập hoặc secret nào được ghi vào tài liệu.
 
@@ -940,7 +940,7 @@ Không phải mọi kết quả chứa `9router` đều cần đổi. Các tên 
 
 ```text
 Base upstream/tag:  5ae63d22  v0.5.123
-Remote main (deploy): origin/main @ cdcb53e2
+Remote main (deploy): origin/main — mã tính năng 13299a5f; commit tài liệu mới hơn không đổi runtime
 Branding/Docker:    caf4b9b8
 Token Limit:        b11d67ac
 Allowed Models:     370112b5
@@ -975,7 +975,7 @@ Schema version:     5
 
 ### UPD-010 — Chờ bản upstream kế tiếp
 
-- Base upstream: `v0.5.123` / `5ae63d22`. Base code custom đã triển khai: `cdcb53e2` (GitHub main; các commit tài liệu sau đó không thay runtime).
+- Base upstream: `v0.5.123` / `5ae63d22`. Base code custom đã triển khai: `13299a5f` sau System Prompts (GitHub main; các commit tài liệu sau đó không thay runtime).
 
 ### UPD-009 — Update lên upstream `v0.5.123`
 
@@ -1554,3 +1554,6 @@ Ví dụ: nếu upstream đã có cơ chế quota chính thức và Token Limit 
 - GET/PUT `/api/system-prompts` dùng ETag theo nội dung và revision; preview dry-run không gọi LLM, giới hạn độ sâu/nhánh/bytes. Generic settings PATCH không được ghi policy trực tiếp; legacy customPrompt/customPromptEnabled validate và chuyển đổi nguyên tử, giữ mặc định khi off và copy profile nếu sửa legacy đang dùng chung.
 - Mã chính: `open-sse/services/systemPromptPolicy.js`, `src/lib/db/repos/systemPromptsRepo.js`, `src/lib/systemPrompts/`, `src/sse/handlers/chat.js`, `open-sse/rtk/customPrompt.js` và các component SystemPrompt/ComboPrompt/ModelPrompt. Giới hạn đặt trong `open-sse/config/systemPromptConstants.js`.
 - Bằng chứng kiểm thử, giới hạn và trạng thái rollout: `docs/superpowers/plans/2026-12-04-system-prompts-verification.md`. Không coi 76 failure full-suite có sẵn trong baseline là test mới đã pass; bộ 169 test liên quan và production Docker/mock HTTP/UI đã được kiểm tra riêng.
+- HOÀN THÀNH rollout: duwnpanel `9router-duwn :20128`, `9router-custom-app-1 :20220`, tungpanel `9router :20127`. Health và fingerprint runtime/dữ liệu cấu hình trước-sau đều đạt; không tự tạo profile hoặc bật policy trên production.
+- Custom cần giữ khi cập nhật sau: ngoài compose/.env còn có NODE_OPTIONS được bake vào image cũ và EXPOSE 20220/tcp (Duwn custom), EXPOSE 20127/tcp (Tùng). Tạo lớp tương thích cho từng instance; không bỏ guard khi thấy metadata khác. Tùng giữ Chromium, NINEROUTER_BROWSER_BIN và shm 1 GiB.
+- Canary từng rollback tự động khi guard phát hiện khác biệt; không có restore/ghi đè DB. Backup mới đã integrity-check, image rollback và kết quả guard nằm trên từng VPS; đường dẫn đầy đủ trong báo cáo verification.
