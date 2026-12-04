@@ -11,10 +11,10 @@ File này là nguồn theo dõi chính cho mọi lần đồng bộ 9Router gố
 | Trường | Giá trị |
 |---|---|
 | Phiên bản tài liệu | 2.1 |
-| Cập nhật gần nhất | 2026-11-18 |
+| Cập nhật gần nhất | 2026-12-04 |
 | Upstream base đã hoàn thành gần nhất | `v0.5.119` / `1855aa44` |
 | Custom snapshot đã hoàn thành gần nhất | `origin/main` / `67e477ad` (mã đã triển khai) |
-| Đợt update upstream đang hoạt động | Không có — `UPD-008` đã hoàn thành |
+| Đợt update upstream đang hoạt động | `UPD-009` — ĐANG KIỂM THỬ |
 | Nơi ghi tiến độ | Mục 16 — Nhật ký update |
 
 ### Quy tắc bắt buộc khi có bản gốc mới
@@ -972,9 +972,20 @@ Schema version:     5
 - Chuyển sang luồng chính thức: vào **Providers → Gemini**, nhập key AI Studio/Google Cloud, chạy **Test** và lấy model theo danh sách Google cấp cho project. Nếu key có quyền phù hợp, có thể đặt `gemini/gemini-3.8-flash` cho combo `bot` sau khi đồng ý chi phí. Vertex AI là lựa chọn khi dùng project và IAM của Google Cloud. Không dùng lại Antigravity OAuth token cho các phương án này.
 - Xác minh mã: 219/219 kiểm thử mục tiêu đạt; chưa đổi provider key, combo hoặc chính sách Google Cloud trên VPS.
 
-### UPD-009 — Chờ bản upstream kế tiếp
+### UPD-009 — Update lên upstream `v0.5.123`
 
-- Base upstream: `v0.5.119` / `1855aa44`. Base custom đã triển khai: `origin/main` / `67e477ad`.
+- Bắt đầu: 2026-12-04. Trạng thái: ĐANG KIỂM THỬ.
+- Base upstream: `v0.5.119` / `1855aa44`; target local và remote: `v0.5.123` / `5ae63d22`.
+- Base custom: `main` / `1cf3cdbd`; branch: `update/upstream-v0.5.123`. Giữ toàn bộ custom và OAuth hiện tại.
+- Upstream thay 152 file, chưa thấy heartbeat Cloudflare tương đương. Rà bổ sung ping sau chunk đầu, chỉ tại ranh giới sự kiện SSE.
+- Hiện trạng VPS: duwnpanel hai instance ở custom `67e477ad`; tungpanel một instance gắn commit upstream `5ae63d22`, cần đưa lại custom.
+- Database: giữ schema 5, migration 002/003/004, quota tổng/ngày/giờ và accessAllow; test migration/concurrency đạt.
+- Backend: đã ghép upstream, giữ `upstreamSignal`, quota/403 custom và ping trên route Messages; test handler/combo đạt.
+- Frontend/Branding: thay đổi upstream không đụng nhận diện Duwn, primary `#2188FF`, logo, form quota. Giữ cấu trúc UI.
+- Docker: giữ build local và dữ liệu bind mount. Ba backup SQLite online và archive đều qua integrity/checksum, lưu dưới `/root/9router-upd009-20261204T020403Z-fyhw` (duwnpanel) và `/root/9router-upd009-20261204T020405Z-OXlf` (tungpanel); image đang chạy có tag rollback.
+- Test: 206/206 custom và 122/122 upstream mục tiêu đạt (24 suite). Ping tiếp tục sau chunk đầu tại blank-line SSE, có kiểm thử separator LF/CRLF bị chia qua nhiều chunk, không chèn vào dữ liệu chưa hoàn chỉnh.
+- Đối chiếu timeout upstream: không thay đổi `runtimeConfig.js`, `streamHandler.js`, `proxyFetch.js`, `/v1/messages`, `custom-server.js` hoặc `next.config.mjs` trong khoảng `1855aa44..5ae63d22`. Gemini long-decode là continuation khi hết output, không thay heartbeat chống idle Cloudflare.
+- Conflict duy nhất: `package.json`, giữ version 0.5.123 và mô tả Duwn. Production build và triển khai đang thực hiện.
 
 ### UPD-008 — Update lên upstream `v0.5.119`
 

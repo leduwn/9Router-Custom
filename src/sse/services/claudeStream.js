@@ -41,6 +41,8 @@ export async function keepClaudeStreamAlive(dispatch, requestSignal) {
   let timer;
   let abort;
   let relayed = false;
+  let eventTail = "";
+  let atEventBoundary = true;
   const cleanup = () => {
     clearInterval(timer);
     requestSignal?.removeEventListener("abort", abort);
@@ -48,7 +50,7 @@ export async function keepClaudeStreamAlive(dispatch, requestSignal) {
   const body = new ReadableStream({
     start(controller) {
       const sendPing = () => {
-        if (!signal.aborted && controller.desiredSize > 0) controller.enqueue(ping);
+        if (!signal.aborted && atEventBoundary && controller.desiredSize > 0) controller.enqueue(ping);
       };
       abort = () => {
         cleanup();
@@ -87,7 +89,13 @@ export async function keepClaudeStreamAlive(dispatch, requestSignal) {
           cleanup();
           controller.close();
         } else {
-          relayed = true;
+          if (value.byteLength) {
+            relayed = true;
+            // Only append a ping after a blank line, never inside a split SSE event.
+            const tail = value.subarray(Math.max(0, value.byteLength - 4));
+            eventTail = (eventTail + String.fromCharCode(...tail)).slice(-4);
+            atEventBoundary = eventTail.endsWith("\n\n") || eventTail.endsWith("\r\n\r\n");
+          }
           controller.enqueue(value);
         }
       } catch (error) {
@@ -103,8 +111,6 @@ export async function keepClaudeStreamAlive(dispatch, requestSignal) {
           }
         }
         cleanup();
-      } finally {
-        clearInterval(timer);
       }
     },
     cancel(reason) {

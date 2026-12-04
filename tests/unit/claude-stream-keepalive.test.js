@@ -97,3 +97,52 @@ it("closes the downstream and clears the ping when the HTTP request aborts", asy
   expect((await end).done).toBe(true);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("continues pings during a 135-second silence after a complete SSE event", async () => {
+  vi.useFakeTimers();
+  let origin;
+  const response = await keepClaudeStreamAlive(async () => sse(new ReadableStream({
+    start(c) { origin = c; c.enqueue(new TextEncoder().encode(stop)); },
+  })));
+  const reader = response.body.getReader();
+  expect(decode.decode((await reader.read()).value)).toBe(stop);
+  for (let i = 0; i < 9; i++) {
+    let received = null;
+    reader.read().then(v => { received = decode.decode(v.value); });
+    await tick();
+    expect(received).toBe(ping);
+  }
+  origin.close();
+  expect((await reader.read()).done).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it.each(["\n\n", "\r\n\r\n"])("waits for a split event separator %j before resuming pings", async (separator) => {
+  vi.useFakeTimers();
+  let origin;
+  const response = await keepClaudeStreamAlive(async () => sse(new ReadableStream({
+    start(c) { origin = c; },
+  })));
+  const reader = response.body.getReader();
+  origin.enqueue(new TextEncoder().encode('event: content_block_delta\ndata: {"text":"unfinished'));
+  await reader.read();
+  let received = null;
+  const waiting = reader.read().then(v => { received = decode.decode(v.value); });
+  await tick();
+  expect(received).toBe(null);
+  origin.enqueue(new TextEncoder().encode('"}' + separator.slice(0, -1)));
+  await waiting;
+  received = null;
+  const ending = reader.read().then(v => { received = decode.decode(v.value); });
+  await tick();
+  expect(received).toBe(null);
+  origin.enqueue(new TextEncoder().encode(separator.slice(-1)));
+  await ending;
+  received = null;
+  const heartbeat = reader.read().then(v => { received = decode.decode(v.value); });
+  await tick();
+  expect(received).toBe(ping);
+  await heartbeat;
+  await reader.cancel();
+  expect(vi.getTimerCount()).toBe(0);
+});
