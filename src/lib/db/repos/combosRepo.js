@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import { getAdapter } from "../driver.js";
 import { parseJson, stringifyJson } from "../helpers/jsonCol.js";
+import { updateComboPromptInTransaction, PromptPolicyError } from "./systemPromptsRepo.js";
 
 function rowToCombo(row) {
   if (!row) return null;
@@ -43,10 +44,16 @@ export async function createCombo(data) {
     createdAt: now,
     updatedAt: now,
   };
+  db.transaction(() => {
   db.run(
     `INSERT INTO combos(id, name, kind, models, createdAt, updatedAt) VALUES(?, ?, ?, ?, ?, ?)`,
     [combo.id, combo.name, combo.kind, stringifyJson(combo.models), combo.createdAt, combo.updatedAt]
   );
+  if (Object.hasOwn(data, "systemPromptBinding")) {
+    if (combo.kind && combo.kind !== "chat") throw new PromptPolicyError(400, "System prompts only apply to chat combos");
+    updateComboPromptInTransaction(db, { comboId: combo.id, binding: data.systemPromptBinding, expectedEtag: data.promptEtag });
+  }
+  });
   return combo;
 }
 
@@ -57,17 +64,25 @@ export async function updateCombo(id, data) {
     const row = db.get(`SELECT * FROM combos WHERE id = ?`, [id]);
     if (!row) return;
     const merged = { ...rowToCombo(row), ...data, updatedAt: new Date().toISOString() };
+    if (Object.hasOwn(data, "systemPromptBinding")) {
+      if (merged.kind && merged.kind !== "chat") throw new PromptPolicyError(400, "System prompts only apply to chat combos");
+      updateComboPromptInTransaction(db, { comboId: id, binding: data.systemPromptBinding, expectedEtag: data.promptEtag });
+    }
     db.run(
       `UPDATE combos SET name = ?, kind = ?, models = ?, updatedAt = ? WHERE id = ?`,
       [merged.name, merged.kind, stringifyJson(merged.models || []), merged.updatedAt, id]
     );
-    result = merged;
+    const { systemPromptBinding, promptEtag, ...safeCombo } = merged;
+    result = safeCombo;
   });
   return result;
 }
 
 export async function deleteCombo(id) {
   const db = await getAdapter();
-  const res = db.run(`DELETE FROM combos WHERE id = ?`, [id]);
-  return (res?.changes ?? 0) > 0;
+  return db.transaction(() => {
+    const res = db.run(`DELETE FROM combos WHERE id = ?`, [id]);
+    if ((res?.changes ?? 0) > 0) updateComboPromptInTransaction(db, { comboId: id, remove: true });
+    return (res?.changes ?? 0) > 0;
+  });
 }

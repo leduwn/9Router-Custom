@@ -3,6 +3,7 @@ import { getAdapter } from "./driver.js";
 import { stringifyJson, parseJson } from "./helpers/jsonCol.js";
 import { keyAccessFromColumns, keyAccessToColumns, validateKeyAccessInput } from "@/shared/utils/keyAccess.js";
 import { KEY_ACCESS_UNRESTRICTED } from "@/shared/constants/keyAccess.js";
+import { checkedPromptPolicy, legacyPromptProjection } from "./repos/systemPromptsRepo.js";
 
 // Settings
 export {
@@ -114,6 +115,10 @@ export async function exportDb() {
 export async function importDb(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new Error("Invalid database payload");
+  }
+  if (payload.settings?.systemPromptPolicy !== undefined) {
+    const policy = checkedPromptPolicy(payload.settings.systemPromptPolicy);
+    payload = { ...payload, settings: { ...payload.settings, systemPromptPolicy: policy, ...legacyPromptProjection(policy) } };
   }
   const db = await getAdapter();
 
