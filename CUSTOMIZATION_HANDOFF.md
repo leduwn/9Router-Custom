@@ -10,11 +10,11 @@ File này là nguồn theo dõi chính cho mọi lần đồng bộ 9Router gố
 
 | Trường | Giá trị |
 |---|---|
-| Phiên bản tài liệu | 2.1 |
+| Phiên bản tài liệu | 2.2 |
 | Cập nhật gần nhất | 2026-12-04 |
-| Upstream base đã hoàn thành gần nhất | `v0.5.119` / `1855aa44` |
-| Custom snapshot đã hoàn thành gần nhất | `origin/main` / `67e477ad` (mã đã triển khai) |
-| Đợt update upstream đang hoạt động | `UPD-009` — ĐANG KIỂM THỬ |
+| Upstream base đã hoàn thành gần nhất | `v0.5.123` / `5ae63d22` |
+| Custom snapshot đã hoàn thành gần nhất | `origin/main` / `cdcb53e2` (mã đã triển khai) |
+| Đợt update upstream đang hoạt động | Không có — `UPD-009` đã hoàn thành |
 | Nơi ghi tiến độ | Mục 16 — Nhật ký update |
 
 ### Quy tắc bắt buộc khi có bản gốc mới
@@ -43,7 +43,7 @@ Ngoại lệ: BỊ CHẶN hoặc HỦY
 - Nhánh được dùng làm nguồn sự thật cho lần triển khai gần nhất: `main` (`goc` là mốc custom lịch sử).
 - Snapshot đã xác minh trực tiếp từ GitHub gần nhất ngày 2026-09-07: `f88330f843e4469093247a91a332a949287192ed`
 - Điểm bắt đầu của bản custom: tag upstream `v0.5.45`, commit `6fcd2733`
-- Upstream base hiện tại sau UPD-004: tag `v0.5.69`, commit `eb712ca8`.
+- Upstream base hiện tại sau UPD-009: `v0.5.123` / `5ae63d22`; mã custom chạy thật: `cdcb53e2`.
 - Phạm vi lịch sử từ `v0.5.45` đến `origin/goc`: 175 commit, 440 file, 28011 dòng thêm và 4514 dòng xóa.
 - Trạng thái file trong các thư mục local không được dùng để kết luận nội dung tài liệu này. Mọi mô tả về mã nguồn bên dưới dựa trên object Git của `origin/goc`, không dựa trên working tree.
 
@@ -931,15 +931,15 @@ Không phải mọi kết quả chứa `9router` đều cần đổi. Các tên 
 ## 14. Trạng thái Git và phạm vi bàn giao
 
 - Năm commit ở Mục 3 là các mốc custom ban đầu; các merge upstream và bản vá tiếp theo được ghi đầy đủ tại Mục 16.
-- Mã triển khai được xác minh tại `origin/main` / `67e477ad`; `origin/goc` / `013dfd62` là mốc lịch sử của UPD-004.
+- Mã triển khai được xác minh tại `origin/main` / `cdcb53e2`; `origin/goc` / `013dfd62` là mốc lịch sử của UPD-004.
 - Tài liệu không kết luận các thay đổi local ngoài lịch sử đã ghi là do custom Duwn.
 - Không có API key, mật khẩu, token truy cập hoặc secret nào được ghi vào tài liệu.
 
 ## 15. Mốc tham chiếu nhanh
 
 ```text
-Base upstream/tag:  1855aa44  v0.5.119
-Remote main (deploy): origin/main @ 67e477ad
+Base upstream/tag:  5ae63d22  v0.5.123
+Remote main (deploy): origin/main @ cdcb53e2
 Branding/Docker:    caf4b9b8
 Token Limit:        b11d67ac
 Allowed Models:     370112b5
@@ -972,9 +972,13 @@ Schema version:     5
 - Chuyển sang luồng chính thức: vào **Providers → Gemini**, nhập key AI Studio/Google Cloud, chạy **Test** và lấy model theo danh sách Google cấp cho project. Nếu key có quyền phù hợp, có thể đặt `gemini/gemini-3.8-flash` cho combo `bot` sau khi đồng ý chi phí. Vertex AI là lựa chọn khi dùng project và IAM của Google Cloud. Không dùng lại Antigravity OAuth token cho các phương án này.
 - Xác minh mã: 219/219 kiểm thử mục tiêu đạt; chưa đổi provider key, combo hoặc chính sách Google Cloud trên VPS.
 
+### UPD-010 — Chờ bản upstream kế tiếp
+
+- Base upstream: `v0.5.123` / `5ae63d22`. Base code custom đã triển khai: `cdcb53e2` (GitHub main; các commit tài liệu sau đó không thay runtime).
+
 ### UPD-009 — Update lên upstream `v0.5.123`
 
-- Bắt đầu: 2026-12-04. Trạng thái: ĐANG KIỂM THỬ.
+- Bắt đầu và hoàn thành: 2026-12-04. Trạng thái: HOÀN THÀNH.
 - Base upstream: `v0.5.119` / `1855aa44`; target local và remote: `v0.5.123` / `5ae63d22`.
 - Base custom: `main` / `1cf3cdbd`; branch: `update/upstream-v0.5.123`. Giữ toàn bộ custom và OAuth hiện tại.
 - Upstream thay 152 file, chưa thấy heartbeat Cloudflare tương đương. Rà bổ sung ping sau chunk đầu, chỉ tại ranh giới sự kiện SSE.
@@ -986,7 +990,15 @@ Schema version:     5
 - Test: 206/206 custom và 122/122 upstream mục tiêu đạt (24 suite). Ping tiếp tục sau chunk đầu tại blank-line SSE, có kiểm thử separator LF/CRLF bị chia qua nhiều chunk, không chèn vào dữ liệu chưa hoàn chỉnh.
 - Đối chiếu timeout upstream: không thay đổi `runtimeConfig.js`, `streamHandler.js`, `proxyFetch.js`, `/v1/messages`, `custom-server.js` hoặc `next.config.mjs` trong khoảng `1855aa44..5ae63d22`. Gemini long-decode là continuation khi hết output, không thay heartbeat chống idle Cloudflare.
 - Bổ sung phát hiện tại VPS: tungpanel dùng `Dockerfile.browser` (Chromium, shm 1GB, `NINEROUTER_BROWSER_BIN`) cùng bản vá Muse JSON keepalive chưa commit. Đã backup source và đưa lại bản vá vào source custom; 4 test riêng Muse và 23 test ảnh đạt. Giữ cấu hình browser ở tungpanel, thay base image gốc bằng image build từ source Duwn.
-- Conflict duy nhất: `package.json`, giữ version 0.5.123 và mô tả Duwn. Production build và triển khai đang thực hiện.
+- Conflict duy nhất: `package.json`, giữ version 0.5.123 và mô tả Duwn.
+- Build Docker production đạt 153/153 trang trên hai VPS. Mã triển khai cuối: `cdcb53e2` (bao gồm Muse custom từ VPS).
+- duwnpanel: hai instance đã lên 0.5.123, health/version qua Cloudflare đạt; guard xác nhận settings/combos/key limits/provider, cấu hình môi trường do Compose khai báo, ports/mounts/shm/restart và hash file không đổi.
+- Long-idle smoke trên image duwnpanel: 135 giây im lặng sau event đầu vẫn có 9 ping, khoảng cách lớn nhất 15.002 giây; nhận đủ output/stop. Test dùng provider giả lập không gọi LLM thật.
+- tungpanel: image Chromium chạy thử thành công, bản sao SQLite qua kiểm tra settings/combos/key quotas/provider nodes sau boot. Bài long-idle đạt cùng 9 ping/135 giây, khoảng cách tối đa 15.002 giây.
+- Triển khai cuối: cả ba instance chạy `cdcb53e2`. duwnpanel public HTTPS health/version đạt; tungpanel origin `:20127` health/version đạt, Chromium và shm 1GB được giữ.
+- Guard trước/sau tungpanel đạt: file `.env`, Compose, `Dockerfile.browser` không đổi hash; môi trường do Compose khai báo, cổng, mount, restart và shm giữ nguyên; settings/combos/key limits/provider config khớp. Các field runtime như usedTokens, token refresh, error state và timestamps có thể thay đổi khi dịch vụ hoạt động.
+- Giữ image quay lui, backup SQLite online/archive và snapshot trước khi chuyển container. Giữ nguyên checkout/các file custom tại VPS; source build chuẩn nằm trong thư mục `release/` của backup staging và GitHub main. Khi cập nhật sau phải build từ source main có custom; không chạy lại công thức cũ FROM image upstream vì sẽ mất custom.
+- Tổng kiểm thử mục tiêu: 355 test thuộc 26 suite đạt, cộng production build 153 trang và HTTP smoke trên hai image. Chưa gọi LLM/provider ảnh thật để đánh giá latency/timeout qua toàn tuyến Cloudflare.
 
 ### UPD-008 — Update lên upstream `v0.5.119`
 
@@ -1524,3 +1536,11 @@ Ví dụ: nếu upstream đã có cơ chế quota chính thức và Token Limit 
 - Mỗi tính năng custom có kết quả kiểm thử.
 - Base cho lần sau trỏ đúng custom commit đã merge, không trỏ branch tạm.
 - Phần kiến trúc mô tả code hiện tại, còn nhật ký mô tả lịch sử thay đổi; hai phần không mâu thuẫn.
+
+
+## 18. Custom chống idle Cloudflare
+
+- `src/sse/services/claudeStream.js` bao `POST /v1/messages` khi `stream: true` sau auth/quota validation; mở SSE nếu chờ 15 giây, gửi ping mỗi 15 giây khi đang ở ranh giới blank-line. Giữ byte upstream nguyên trạng và hỗ trợ separator LF/CRLF bị chia qua nhiều chunk. Không chèn ping giữa event chưa hoàn chỉnh.
+- Header `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`; hủy client truyền xuống upstream. Lỗi HTTP đến sớm giữ status/header, lỗi đến muộn thành sự kiện Claude. Không thay thinking budget, provider stall timeout hay thiết lập Cloudflare.
+- `open-sse/utils/jsonKeepalive.js` và nhánh Muse trong `imageGenerationCore.js` giữ custom sẵn có ở tungpanel: request ảnh JSON chậm hơn 5 giây trả whitespace JSON định kỳ 15 giây; binary output và lỗi đến sớm giữ đường cũ. Sau khi HTTP 200 đã bắt đầu, lỗi đến muộn nằm trong body JSON.
+- tungpanel dùng thêm Chromium tại `/usr/bin/chromium` và shm 1GB; đây là cấu hình VPS, không được bỏ khi đồng bộ source.
