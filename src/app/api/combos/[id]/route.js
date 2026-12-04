@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getComboById, updateCombo, deleteCombo, getComboByName } from "@/lib/localDb";
 import { resetComboRotation } from "open-sse/services/combo.js";
+import { checkPromptOrigin } from "@/lib/systemPrompts/http.js";
 
 // Validate combo name: only a-z, A-Z, 0-9, -, _
 const VALID_NAME_REGEX = /^[a-zA-Z0-9_.\-]+$/;
@@ -27,6 +28,10 @@ export async function PUT(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
+    if (Object.hasOwn(body, "systemPromptBinding")) {
+      checkPromptOrigin(request);
+      body.promptEtag = request.headers.get("if-match");
+    }
     
     // Validate name format if provided
     if (body.name) {
@@ -56,7 +61,7 @@ export async function PUT(request, { params }) {
     return NextResponse.json(combo);
   } catch (error) {
     console.log("Error updating combo:", error);
-    return NextResponse.json({ error: "Failed to update combo" }, { status: 500 });
+    return NextResponse.json({ error: error.status ? error.message : "Failed to update combo" }, { status: error.status || 500 });
   }
 }
 

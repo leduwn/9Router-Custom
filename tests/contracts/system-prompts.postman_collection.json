@@ -1,0 +1,10 @@
+{
+  "info": {"name": "9Router System Prompts", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json", "description": "Admin session cookie/CLI token required under existing dashboard authentication. Run against an isolated test database. Preview is read-only; PUT requires the ETag from GET."},
+  "variable": [{"key":"baseUrl","value":"http://localhost:20128"}],
+  "item": [
+    {"name":"Get policy snapshot", "request":{"method":"GET","url":"{{baseUrl}}/api/system-prompts"}, "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('snapshot', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().policy.schemaVersion).to.eql(1); });", "pm.collectionVariables.set('promptEtag', pm.response.headers.get('ETag'));", "pm.collectionVariables.set('promptDraft', JSON.stringify(pm.response.json().policy));"]}}]},
+    {"name":"Save unchanged snapshot", "request":{"method":"PUT","url":"{{baseUrl}}/api/system-prompts","header":[{"key":"Content-Type","value":"application/json"},{"key":"If-Match","value":"{{promptEtag}}"}],"body":{"mode":"raw","raw":"{{promptDraft}}"}},"event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('saved', () => pm.response.to.have.status(200));"]}}]},
+    {"name":"Reject missing precondition", "request":{"method":"PUT","url":"{{baseUrl}}/api/system-prompts","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{{promptDraft}}"}},"event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('precondition required', () => pm.response.to.have.status(428));"]}}]},
+    {"name":"Preview direct model", "request":{"method":"POST","url":"{{baseUrl}}/api/system-prompts/preview","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"draft\": {{promptDraft}}, \"targetType\": \"model\", \"targetId\": \"openai/gpt-4o\"}"}},"event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('preview without inference', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().results).to.be.an('array'); });"]}}]}
+  ]
+}

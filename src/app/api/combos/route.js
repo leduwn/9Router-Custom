@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCombos, createCombo, getComboByName } from "@/lib/localDb";
+import { checkPromptOrigin } from "@/lib/systemPrompts/http.js";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const { name, models, kind } = body;
+    if (Object.hasOwn(body, "systemPromptBinding")) checkPromptOrigin(request);
 
     if (!name) {
       return NextResponse.json({ error: "Name is required" }, { status: 400 });
@@ -38,11 +40,12 @@ export async function POST(request) {
       return NextResponse.json({ error: "Combo name already exists" }, { status: 400 });
     }
 
-    const combo = await createCombo({ name, models: models || [], kind: kind || null });
+    const combo = await createCombo({ name, models: models || [], kind: kind || null,
+      ...(Object.hasOwn(body, "systemPromptBinding") ? { systemPromptBinding: body.systemPromptBinding, promptEtag: request.headers.get("if-match") } : {}) });
 
     return NextResponse.json(combo, { status: 201 });
   } catch (error) {
     console.log("Error creating combo:", error);
-    return NextResponse.json({ error: "Failed to create combo" }, { status: 500 });
+    return NextResponse.json({ error: error.status ? error.message : "Failed to create combo" }, { status: error.status || 500 });
   }
 }
