@@ -68,8 +68,8 @@ export async function saveSystemPromptPolicy({ draft, expectedEtag }) {
 
 // Called inside settingsRepo's existing transaction: no extra async read/write.
 export function applyLegacyPromptSettings(current, updates) {
-  if (!current.systemPromptPolicy || (!Object.hasOwn(updates, "customPrompt") && !Object.hasOwn(updates, "customPromptEnabled"))) return { ...current, ...updates };
-  const policy = structuredClone(current.systemPromptPolicy);
+  if (!Object.hasOwn(updates, "customPrompt") && !Object.hasOwn(updates, "customPromptEnabled")) return { ...current, ...updates };
+  const policy = structuredClone(effectiveSystemPromptPolicy(current));
   let p = policy.profiles.find((p) => p.id === policy.defaultBinding.profileId);
   if (Object.hasOwn(updates, "customPrompt")) {
     if (typeof updates.customPrompt !== "string") throw new PromptPolicyError(400, "Custom prompt must be text");

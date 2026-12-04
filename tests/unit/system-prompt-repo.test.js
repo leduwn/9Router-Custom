@@ -27,7 +27,9 @@ const save = (snapshot) => repo.saveSystemPromptPolicy({ draft: snapshot.policy,
 
 describe("system prompt repository", () => {
   it("reads legacy without writing, preserves disabled text and activates remembered choice", async () => {
-    await settings.updateSettings({ customPrompt: " old\r\n ", customPromptEnabled: false, outboundProxyEnabled: true });
+    const { getAdapter } = await import("@/lib/db/driver.js");
+    const db = await getAdapter();
+    db.run("INSERT INTO settings(id, data) VALUES(1, ?)", [JSON.stringify({ customPrompt: " old\r\n ", customPromptEnabled: false, outboundProxyEnabled: true })]);
     let snapshot = await repo.getSystemPromptPolicy();
     expect(snapshot.policy.profiles[0].text).toBe(" old\r\n ");
     expect((await settings.getSettings()).systemPromptPolicy).toBeUndefined();
@@ -87,5 +89,12 @@ describe("system prompt repository", () => {
   });
   it("prevents raw settings policy bypass", async () => {
     await expect(settings.updateSettings({ systemPromptPolicy: {} })).rejects.toMatchObject({ status: 400 });
+  });
+  it("validates and migrates the first legacy administrative write", async () => {
+    await expect(settings.updateSettings({ customPromptEnabled: true })).rejects.toMatchObject({ status: 400 });
+    await expect(settings.updateSettings({ customPrompt: { text: "bad" } })).rejects.toMatchObject({ status: 400 });
+    await expect(settings.updateSettings({ customPrompt: "a".repeat(32769) })).rejects.toMatchObject({ status: 400 });
+    await settings.updateSettings({ customPrompt: "valid", customPromptEnabled: false });
+    expect((await repo.getSystemPromptPolicy()).legacy).toBe(false);
   });
 });

@@ -37,4 +37,8 @@ describe("prompt admin API", () => {
     expect(result.results.every((r) => r.text === "hello" && r.source === "default")).toBe(true);
     expect(fx.save).not.toHaveBeenCalled();
   });
+  it("rejects combo names in a model-only preview target", async () => {
+    const res = await preview.POST(request({ draft: fx.snapshot.policy, targetType: "model", targetId: "bot" }));
+    expect(res.status).toBe(400);
+  });
 });
