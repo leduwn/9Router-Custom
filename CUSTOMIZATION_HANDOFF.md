@@ -10,12 +10,13 @@ File này là nguồn theo dõi chính cho mọi lần đồng bộ 9Router gố
 
 | Trường | Giá trị |
 |---|---|
-| Phiên bản tài liệu | 2.2 |
+| Phiên bản tài liệu | 2.3 |
 | Cập nhật gần nhất | 2026-12-04 |
 | Upstream base đã hoàn thành gần nhất | `v0.5.123` / `5ae63d22` |
 | Custom snapshot đã hoàn thành gần nhất | `origin/main` / `cdcb53e2` (mã đã triển khai) |
 | Đợt update upstream đang hoạt động | Không có — `UPD-009` đã hoàn thành |
 | Nơi ghi tiến độ | Mục 16 — Nhật ký update |
+| Custom mới sau UPD-009 | System Prompts theo combo/model — code `13299a5f`, đã kiểm thử; rollout theo báo cáo verification |
 
 ### Quy tắc bắt buộc khi có bản gốc mới
 
@@ -1544,3 +1545,12 @@ Ví dụ: nếu upstream đã có cơ chế quota chính thức và Token Limit 
 - Header `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`; hủy client truyền xuống upstream. Lỗi HTTP đến sớm giữ status/header, lỗi đến muộn thành sự kiện Claude. Không thay thinking budget, provider stall timeout hay thiết lập Cloudflare.
 - `open-sse/utils/jsonKeepalive.js` và nhánh Muse trong `imageGenerationCore.js` giữ custom sẵn có ở tungpanel: request ảnh JSON chậm hơn 5 giây trả whitespace JSON định kỳ 15 giây; binary output và lỗi đến sớm giữ đường cũ. Sau khi HTTP 200 đã bắt đầu, lỗi đến muộn nằm trong body JSON.
 - tungpanel dùng thêm Chromium tại `/usr/bin/chromium` và shm 1GB; đây là cấu hình VPS, không được bỏ khi đồng bộ source.
+
+## 19. System Prompts theo combo/model
+
+- Thư viện tại `/dashboard/system-prompts`, ba tab Thư viện/Áp dụng/Xem trước; tích hợp form combo chat và badge/drawer tại model của provider. Token Saver chỉ giữ điều khiển mặc định và link đến thư viện.
+- Mỗi request chọn một profile theo combo ngoài cùng → canonical provider/model thực tế sau adapter → mặc định; inherit đi tiếp, off dừng kế thừa. Không thay system prompt client. Fusion panel/judge cùng đi qua policy; classifier nội bộ không nhận prompt thư viện.
+- `systemPromptPolicy` nằm trong settings JSON, không thêm schema DB. Snapshot một lần/request, body clone riêng cho từng attempt, injector đa định dạng báo applied/already-present/unsupported/error và fail-open. Multiline prompt không chèn lặp.
+- GET/PUT `/api/system-prompts` dùng ETag theo nội dung và revision; preview dry-run không gọi LLM, giới hạn độ sâu/nhánh/bytes. Generic settings PATCH không được ghi policy trực tiếp; legacy customPrompt/customPromptEnabled validate và chuyển đổi nguyên tử, giữ mặc định khi off và copy profile nếu sửa legacy đang dùng chung.
+- Mã chính: `open-sse/services/systemPromptPolicy.js`, `src/lib/db/repos/systemPromptsRepo.js`, `src/lib/systemPrompts/`, `src/sse/handlers/chat.js`, `open-sse/rtk/customPrompt.js` và các component SystemPrompt/ComboPrompt/ModelPrompt. Giới hạn đặt trong `open-sse/config/systemPromptConstants.js`.
+- Bằng chứng kiểm thử, giới hạn và trạng thái rollout: `docs/superpowers/plans/2026-12-04-system-prompts-verification.md`. Không coi 76 failure full-suite có sẵn trong baseline là test mới đã pass; bộ 169 test liên quan và production Docker/mock HTTP/UI đã được kiểm tra riêng.

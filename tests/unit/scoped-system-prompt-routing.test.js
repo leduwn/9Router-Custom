@@ -17,7 +17,7 @@ const { handleChat } = await import("../../src/sse/handlers/chat.js");
 const { injectCustomPrompt } = await import("../../open-sse/rtk/customPrompt.js");
 const { FORMATS } = await import("../../open-sse/translator/formats.js");
 const binding = (profileId) => ({ mode: "profile", profileId });
-const run = (model = "bot") => handleChat(new Request("http://localhost/v1/chat/completions", { method: "POST", body: JSON.stringify({ model, messages: [{ role: "system", content: "client" }, { role: "user", content: "hi" }], stream: false }) }));
+const run = (model = "bot", extra = {}) => handleChat(new Request("http://localhost/v1/chat/completions", { method: "POST", body: JSON.stringify({ model, messages: [{ role: "system", content: "client" }, { role: "user", content: "hi" }], stream: false, ...extra }) }));
 beforeEach(() => {
   fx.calls = []; fx.aliases = {}; fx.combos = [{ id: "c1", name: "bot", models: ["openai/a", "openai/b"] }];
   fx.settings = { requireApiKey: false, comboStrategy: "fallback", systemPromptPolicy: { schemaVersion: 1, revision: 1, profiles: ["global", "combo", "model"].map((id) => ({ id, name: id, text: id, revision: 1 })), defaultBinding: binding("global"), comboBindings: { c1: binding("combo") }, modelBindings: { "openai/b": binding("model") } } };
@@ -55,6 +55,13 @@ describe("scoped system prompt routing", () => {
     delete fx.settings.systemPromptPolicy;
     fx.settings.customPromptEnabled = true; fx.settings.customPrompt = "legacy text";
     await run("openai/b"); expect(fx.calls[0].customPrompt).toBe("legacy text");
+  });
+  it("capacity adapter resolves the binding of the model actually selected", async () => {
+    fx.settings.capacityAdapter = { vision: { enabled: true, models: ["openai/gpt-4o"] } };
+    fx.settings.systemPromptPolicy.modelBindings["openai/gpt-4o"] = binding("model");
+    await run("openai/a", { messages: [{ role: "user", content: [{ type: "text", text: "describe" }, { type: "image_url", image_url: { url: "data:image/png;base64,AA==" } }] }] });
+    expect(fx.calls[0].modelInfo.model).toBe("gpt-4o");
+    expect(fx.calls[0].customPrompt).toBe("model");
   });
   it("nested combo uses outer binding", async () => {
     fx.combos[0].models = ["inner"];
