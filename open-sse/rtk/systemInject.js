@@ -8,6 +8,38 @@ import { ROLE } from "../translator/schema/roles.js";
 
 const SEP = "\n\n";
 
+// Outcome reporting reads only instruction-bearing fields, never serializes tools or history.
+export function injectSystemPromptWithResult(body, format, prompt) {
+  try {
+    if (!body || typeof body !== "object" || !prompt) return { status: "unsupported" };
+    const kiro = isKiroBody(body) || format === FORMATS.KIRO;
+    const gemini = [FORMATS.GEMINI, FORMATS.GEMINI_CLI, FORMATS.VERTEX, FORMATS.ANTIGRAVITY].includes(format);
+    const contains = () => {
+      if (kiro) {
+        const cs = body.conversationState;
+        const first = cs?.history?.find((v) => v?.userInputMessage)?.userInputMessage || cs?.currentMessage?.userInputMessage;
+        return hasPrompt(first?.content, prompt);
+      }
+      if (format === FORMATS.CLAUDE) return typeof body.system === "string" ? hasPrompt(body.system, prompt) : body.system?.some((b) => hasPrompt(b?.text, prompt));
+      if (gemini) {
+        const target = body.request && typeof body.request === "object" ? body.request : body;
+        return (target.system_instruction || target.systemInstruction)?.parts?.some((p) => hasPrompt(p?.text, prompt));
+      }
+      if (typeof body.instructions === "string") return hasPrompt(body.instructions, prompt);
+      if (Array.isArray(body.messages)) return containsPromptInMessages(body.messages, prompt);
+      if (Array.isArray(body.input)) return containsPromptInResponsesInput(body.input, prompt);
+      return false;
+    };
+    if (contains()) return { status: "already-present" };
+    const responsesString = format === FORMATS.OPENAI_RESPONSES && typeof body.input === "string";
+    const supported = kiro ? !!body.conversationState : format === FORMATS.CLAUDE || gemini || responsesString || typeof body.instructions === "string" || Array.isArray(body.messages) || Array.isArray(body.input);
+    if (!supported) return { status: "unsupported" };
+    if (responsesString && typeof body.instructions !== "string") body.instructions = "";
+    injectSystemPrompt(body, format, prompt);
+    return { status: contains() ? "applied" : "error" };
+  } catch { return { status: "error" }; }
+}
+
 export function injectSystemPrompt(body, format, prompt) {
   try {
     if (!body || !prompt) return;
@@ -75,7 +107,13 @@ function isKiroBody(body) {
 function hasPrompt(haystack, prompt) {
   if (!haystack || typeof haystack !== "string") return false;
   if (haystack === prompt) return true;
-  return haystack.split(SEP).includes(prompt);
+  let at = haystack.indexOf(prompt);
+  while (at >= 0) {
+    const end = at + prompt.length;
+    if ((at === 0 || haystack.slice(at - SEP.length, at) === SEP) && (end === haystack.length || haystack.slice(end, end + SEP.length) === SEP)) return true;
+    at = haystack.indexOf(prompt, at + 1);
+  }
+  return false;
 }
 
 function dedupStringAppend(curr, prompt) {

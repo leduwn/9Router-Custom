@@ -1,11 +1,30 @@
 import { describe, it, expect } from "vitest";
-import { injectCustomPrompt } from "../../open-sse/rtk/customPrompt.js";
+import { injectCustomPrompt, injectCustomPromptWithResult } from "../../open-sse/rtk/customPrompt.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
 import { ROLE } from "../../open-sse/translator/schema/roles.js";
 
 const SEP = "\n\n";
 
 describe("injectCustomPrompt", () => {
+  it("reports actual outcome including no-op, frozen body and unsupported shape", () => {
+    const body = { messages: [{ role: ROLE.USER, content: "hi" }] };
+    expect(injectCustomPromptWithResult(body, FORMATS.OPENAI, "test").status).toBe("applied");
+    expect(injectCustomPromptWithResult(body, FORMATS.OPENAI, "test").status).toBe("already-present");
+    expect(injectCustomPromptWithResult({}, FORMATS.OPENAI, "test").status).toBe("unsupported");
+    expect(injectCustomPromptWithResult(Object.freeze({ system: "old" }), FORMATS.CLAUDE, "test").status).toBe("error");
+  });
+  it("supports Responses string input using instructions without changing input", () => {
+    const body = { input: "hi" };
+    expect(injectCustomPromptWithResult(body, FORMATS.OPENAI_RESPONSES, "test").status).toBe("applied");
+    expect(body).toEqual({ input: "hi", instructions: "test" });
+  });
+  it("does not duplicate multiline prompts on repeated attempts", () => {
+    const body = { messages: [{ role: ROLE.SYSTEM, content: "client" }] };
+    const text = "first\n\nsecond\nthird";
+    injectCustomPrompt(body, FORMATS.OPENAI, text);
+    expect(injectCustomPromptWithResult(body, FORMATS.OPENAI, text).status).toBe("already-present");
+    expect(body.messages[0].content).toBe(`client\n\n${text}`);
+  });
   it("does nothing when the prompt is empty or blank", () => {
     const body = { messages: [{ role: ROLE.USER, content: "hi" }] };
     expect(injectCustomPrompt(body, FORMATS.OPENAI, "")).toBe(false);

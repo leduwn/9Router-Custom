@@ -4,10 +4,13 @@
 // Independent of the built-in savers (caveman, ponytail): it has its own toggle
 // and text, so it works whether or not those are enabled.
 
-import { injectSystemPrompt } from "./systemInject.js";
+import { injectSystemPromptWithResult } from "./systemInject.js";
+
+export function injectCustomPromptWithResult(body, format, text) {
+  if (typeof text !== "string" || !text.trim()) return { status: "unsupported", reason: "empty" };
+  return injectSystemPromptWithResult(body, format, text);
+}
 
 export function injectCustomPrompt(body, format, text) {
-  if (typeof text !== "string" || !text.trim()) return false;
-  injectSystemPrompt(body, format, text);
-  return true;
+  return ["applied", "already-present"].includes(injectCustomPromptWithResult(body, format, text).status);
 }

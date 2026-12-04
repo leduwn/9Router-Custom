@@ -8,7 +8,8 @@ import {
   getApiKeyAccess,
 } from "../services/auth.js";
 import { handleAntigravityQuotaError, clearAntigravityStrikes } from "../services/antigravityQuota.js";
-import { getSettings } from "@/lib/localDb";
+import { getSettings, getComboByName } from "@/lib/localDb";
+import { effectiveSystemPromptPolicy, resolveSystemPrompt } from "open-sse/services/systemPromptPolicy.js";
 import { getModelInfo, getComboModels } from "../services/model.js";
 import { handleChatCore } from "open-sse/handlers/chatCore.js";
 import { DEFAULT_HEADROOM_URL } from "@/lib/headroom/detect";
@@ -113,11 +114,13 @@ export async function handleChat(request, clientRawRequest = null, wrapStream = 
 }
 
 async function routeChat({ body, modelStr, contextMarker, clientRawRequest, request, apiKey, keyAccess, settings, sessionId }) {
+  const promptContext = { requestedTarget: modelStr, rootComboId: null, policySnapshot: structuredClone(effectiveSystemPromptPolicy(settings)), phase: "user" };
   const requiredCapabilities = detectRequiredCapabilities(body);
 
   // Check if model is a combo (has multiple models with fallback)
   const comboModels = await getComboModels(modelStr);
   if (comboModels) {
+    promptContext.rootComboId = (await getComboByName(modelStr))?.id || null;
     // Check for combo-specific strategy first, fallback to global
     const comboStrategies = settings.comboStrategies || {};
     const comboSpecificStrategy = comboStrategies[modelStr]?.fallbackStrategy;
@@ -136,7 +139,7 @@ async function routeChat({ body, modelStr, contextMarker, clientRawRequest, requ
             const { tools, tool_choice, ...cleanBody } = clientRawRequest.body || {};
             cleanRawReq = { ...clientRawRequest, body: cleanBody };
           }
-          return handleSingleModelChat(b, m, cleanRawReq, request, apiKey);
+          return handleSingleModelChat(b, m, cleanRawReq, request, apiKey, null, { ...promptContext, phase: isPanel ? "panel" : "judge" });
         },
         log,
         comboName: modelStr,
@@ -152,7 +155,7 @@ async function routeChat({ body, modelStr, contextMarker, clientRawRequest, requ
       body,
       models: augmentedModels,
       handleSingleModel: withCapacityAdapterStripping(
-        (b, m) => handleSingleModelChat(b, m, clientRawRequest, request, apiKey),
+        (b, m) => handleSingleModelChat(b, m, clientRawRequest, request, apiKey, null, promptContext),
         adapterAdded
       ),
       log,
@@ -184,7 +187,7 @@ async function routeChat({ body, modelStr, contextMarker, clientRawRequest, requ
       body,
       models: soloAugmented,
       handleSingleModel: withCapacityAdapterStripping(
-        (b, m) => handleSingleModelChat(b, m, clientRawRequest, request, apiKey),
+        (b, m) => handleSingleModelChat(b, m, clientRawRequest, request, apiKey, null, promptContext),
         adapterAdded
       ),
       log,
@@ -193,13 +196,13 @@ async function routeChat({ body, modelStr, contextMarker, clientRawRequest, requ
     });
   }
 
-  return handleSingleModelChat(body, modelStr, clientRawRequest, request, apiKey, contextMarker ? `${modelStr.slice(modelStr.indexOf("/") + 1)}[${contextMarker}]` : null);
+  return handleSingleModelChat(body, modelStr, clientRawRequest, request, apiKey, contextMarker ? `${modelStr.slice(modelStr.indexOf("/") + 1)}[${contextMarker}]` : null, promptContext);
 }
 
 /**
  * Handle single model chat request
  */
-async function handleSingleModelChat(body, modelStr, clientRawRequest = null, request = null, apiKey = null, requestedModel = null) {
+async function handleSingleModelChat(body, modelStr, clientRawRequest = null, request = null, apiKey = null, requestedModel = null, promptContext = null) {
   if (clientRawRequest?.signal?.aborted) return errorResponse(499, "Request aborted");
   const modelInfo = await getModelInfo(modelStr);
 
@@ -230,7 +233,7 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
               const { tools, tool_choice, ...cleanBody } = clientRawRequest.body || {};
               cleanRawReq = { ...clientRawRequest, body: cleanBody };
             }
-            return handleSingleModelChat(b, m, cleanRawReq, request, apiKey);
+            return handleSingleModelChat(b, m, cleanRawReq, request, apiKey, null, { ...promptContext, phase: isPanel ? "panel" : "judge" });
           },
           log,
           comboName: modelStr,
@@ -248,7 +251,7 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
         body,
         models: augmentedModels,
         handleSingleModel: withCapacityAdapterStripping(
-          (b, m) => handleSingleModelChat(b, m, clientRawRequest, request, apiKey),
+          (b, m) => handleSingleModelChat(b, m, clientRawRequest, request, apiKey, null, promptContext),
           adapterAdded
         ),
         log,
@@ -274,6 +277,8 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
   }
 
   const { provider, model } = modelInfo;
+  const prompt = resolveSystemPrompt(promptContext?.policySnapshot, { rootComboId: promptContext?.rootComboId, canonicalModel: `${provider}/${model}` });
+  const { text: _promptText, ...promptMetadata } = prompt;
 
   // Routing shown in the unified "▶" line (client model → provider/model)
 
@@ -326,7 +331,7 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
     const chatSettings = await getSettings();
     const providerThinking = (chatSettings.providerThinking || {})[provider] || null;
     const result = await handleChatCore({
-      body: { ...body, model: `${provider}/${model}` },
+      body: { ...structuredClone(body), model: `${provider}/${model}` },
       modelInfo: { provider, model },
       credentials: refreshedCredentials,
       log,
@@ -344,8 +349,9 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       cavemanLevel: chatSettings.cavemanLevel || "full",
       ponytailEnabled: !!chatSettings.ponytailEnabled,
       ponytailLevel: chatSettings.ponytailLevel || "full",
-      customPromptEnabled: !!chatSettings.customPromptEnabled,
-      customPrompt: chatSettings.customPrompt || "",
+      customPromptEnabled: prompt.enabled,
+      customPrompt: prompt.text,
+      promptMetadata: { ...promptMetadata, requestedTarget: promptContext?.requestedTarget, phase: promptContext?.phase },
       reaAllowEnabled: !!chatSettings.reaAllowEnabled,
       pxpipeEnabled: !!chatSettings.pxpipeEnabled,
       pxpipeMinChars: chatSettings.pxpipeMinChars,
