@@ -1,4 +1,5 @@
 "use client";
+import ComboPromptField from "./ComboPromptField";
 
 import { useState, useEffect } from "react";
 import Modal from "./Modal";
@@ -60,6 +61,7 @@ export default function ComboFormModal({ isOpen, combo, onClose, onSave, activeP
   const [showModelSelect, setShowModelSelect] = useState(false);
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState("");
+  const [promptPatch, setPromptPatch] = useState(null);
   const [modelAliases, setModelAliases] = useState({});
 
   useEffect(() => {
@@ -102,7 +104,7 @@ export default function ComboFormModal({ isOpen, combo, onClose, onSave, activeP
   const handleSave = async () => {
     if (!validateName(name)) return;
     setSaving(true);
-    await onSave({ name: forcePrefix + name.trim(), models });
+    await onSave({ name: forcePrefix + name.trim(), models, ...(!kindFilter ? promptPatch : {}) });
     setSaving(false);
   };
 
@@ -157,9 +159,10 @@ export default function ComboFormModal({ isOpen, combo, onClose, onSave, activeP
             </button>
           </div>
 
+          {!kindFilter && isOpen && <ComboPromptField comboId={combo?.id} onChange={setPromptPatch} />}
           <div className="flex flex-col gap-2 pt-1 sm:flex-row">
             <Button onClick={onClose} variant="ghost" fullWidth size="sm">Cancel</Button>
-            <Button onClick={handleSave} fullWidth size="sm" disabled={!name.trim() || !!nameError || saving}>
+            <Button onClick={handleSave} fullWidth size="sm" disabled={!name.trim() || !!nameError || saving || (!kindFilter && !promptPatch)}>
               {saving ? "Saving..." : isEdit ? "Save" : "Create"}
             </Button>
           </div>

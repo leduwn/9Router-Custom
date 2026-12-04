@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import { CapacityBadges } from "@/shared/components";
+import ModelPromptControl from "@/shared/components/ModelPromptControl";
 
 export default function ModelRow({ model, fullModel, alias, copied, onCopy, testStatus, isCustom, isFree, onDeleteAlias, onTest, isTesting, onDisable, caps, thinkingSuffix }) {
   const displayModel = thinkingSuffix ? `${fullModel}(${thinkingSuffix})` : fullModel;
@@ -32,6 +33,7 @@ export default function ModelRow({ model, fullModel, alias, copied, onCopy, test
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          <ModelPromptControl model={displayModel} />
           {onTest && (
             <div className="relative shrink-0 group/btn">
               <button

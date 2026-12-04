@@ -50,7 +50,7 @@ export async function createCombo(data) {
     [combo.id, combo.name, combo.kind, stringifyJson(combo.models), combo.createdAt, combo.updatedAt]
   );
   if (Object.hasOwn(data, "systemPromptBinding")) {
-    if (combo.kind && combo.kind !== "chat") throw new PromptPolicyError(400, "System prompts only apply to chat combos");
+    if (combo.kind && !["chat", "llm"].includes(combo.kind)) throw new PromptPolicyError(400, "System prompts only apply to chat combos");
     updateComboPromptInTransaction(db, { comboId: combo.id, binding: data.systemPromptBinding, expectedEtag: data.promptEtag });
   }
   });
@@ -65,7 +65,7 @@ export async function updateCombo(id, data) {
     if (!row) return;
     const merged = { ...rowToCombo(row), ...data, updatedAt: new Date().toISOString() };
     if (Object.hasOwn(data, "systemPromptBinding")) {
-      if (merged.kind && merged.kind !== "chat") throw new PromptPolicyError(400, "System prompts only apply to chat combos");
+      if (merged.kind && !["chat", "llm"].includes(merged.kind)) throw new PromptPolicyError(400, "System prompts only apply to chat combos");
       updateComboPromptInTransaction(db, { comboId: id, binding: data.systemPromptBinding, expectedEtag: data.promptEtag });
     }
     db.run(

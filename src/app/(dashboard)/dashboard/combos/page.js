@@ -1,4 +1,5 @@
 "use client";
+import ComboPromptField from "@/shared/components/ComboPromptField";
 
 import { useState, useEffect } from "react";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
@@ -228,7 +229,7 @@ export default function CombosPage() {
     try {
       const res = await fetch("/api/combos", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(data.promptEtag ? { "If-Match": data.promptEtag } : {}) },
         body: JSON.stringify(data),
       });
       if (res.ok) {
@@ -247,7 +248,7 @@ export default function CombosPage() {
     try {
       const res = await fetch(`/api/combos/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(data.promptEtag ? { "If-Match": data.promptEtag } : {}) },
         body: JSON.stringify(data),
       });
       if (res.ok) {
@@ -1184,6 +1185,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
   const [showModelSelect, setShowModelSelect] = useState(false);
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState("");
+  const [promptPatch, setPromptPatch] = useState(null);
   const [modelAliases, setModelAliases] = useState({});
 
   const sensors = useSensors(
@@ -1271,7 +1273,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
   const handleSave = async () => {
     if (!validateName(name)) return;
     setSaving(true);
-    await onSave({ name: name.trim(), models });
+    await onSave({ name: name.trim(), models, ...(!kindFilter ? promptPatch : {}) });
     setSaving(false);
   };
 
@@ -1345,6 +1347,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
             </button>
           </div>
 
+          {!kindFilter && isOpen && <ComboPromptField comboId={combo?.id} onChange={setPromptPatch} />}
           {/* Actions */}
           <div className="flex flex-col gap-2 pt-1 sm:flex-row">
             <Button onClick={onClose} variant="ghost" fullWidth size="sm">
@@ -1354,7 +1357,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
               onClick={handleSave}
               fullWidth
               size="sm"
-              disabled={!name.trim() || !!nameError || saving}
+              disabled={!name.trim() || !!nameError || saving || (!kindFilter && !promptPatch)}
             >
               {saving ? "Saving..." : isEdit ? "Save" : "Create"}
             </Button>

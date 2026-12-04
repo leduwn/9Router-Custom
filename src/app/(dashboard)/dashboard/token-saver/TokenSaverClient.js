@@ -362,10 +362,6 @@ export default function TokenSaverClient() {
     patchSetting({ customPromptEnabled: value });
   };
 
-  const handleCustomPromptBlur = () => {
-    patchSetting({ customPrompt });
-  };
-
   const handleReaAllowEnabled = (value) => {
     setReaAllowEnabled(value);
     patchSetting({ reaAllowEnabled: value });
@@ -765,33 +761,21 @@ export default function TokenSaverClient() {
           <div className="min-w-0 flex-1">
             <p className="font-medium">Custom system prompt</p>
             <p className="text-sm text-text-muted">
-              Appends your own instruction to every request, independently of
+              Default instruction for inheriting chat combos and models, independently of
               the savers above
             </p>
           </div>
           <Toggle
             checked={customPromptEnabled}
+            disabled={!customPrompt.trim()}
             onChange={() => handleCustomPromptEnabled(!customPromptEnabled)}
           />
         </div>
-        {customPromptEnabled && (
-          <div className="pt-3">
-            <textarea
-              id="custom-prompt"
-              aria-label="Custom system prompt"
-              value={customPrompt}
-              onChange={(e) => setCustomPrompt(e.target.value)}
-              onBlur={handleCustomPromptBlur}
-              rows={4}
-              placeholder="e.g. Prefer editing existing files over creating new ones."
-              className="w-full rounded border border-border bg-transparent p-2 text-xs"
-            />
-            <p className="text-xs text-text-muted mt-1">
-              Applied to every provider and model. Sent as-is to upstream; an
-              empty prompt injects nothing.
-            </p>
-          </div>
-        )}
+        <div className="pt-3 space-y-2">
+          <p className="text-xs text-text-muted">Công tắc này chỉ điều khiển mặc định chung; prompt riêng của combo/model vẫn giữ nguyên.</p>
+          <p className="text-xs text-text-muted">{customPrompt ? `${customPrompt.length} ký tự trong prompt mặc định.` : "Chưa chọn prompt mặc định."}</p>
+          <a href="/dashboard/system-prompts" className="text-sm text-primary underline">Mở thư viện System Prompts và cấu hình combo/model</a>
+        </div>
         <div className="flex items-center justify-between pt-4 mt-4 border-t border-border gap-4 flex-wrap">
           <div className="min-w-0 flex-1">
             <p className="font-medium">

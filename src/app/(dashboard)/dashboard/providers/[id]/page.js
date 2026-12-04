@@ -15,6 +15,7 @@ import { translate } from "@/i18n/runtime";
 import { fetchSuggestedModels } from "@/shared/utils/providerModelsFetcher";
 import { applyQoderModelNames, getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
 import ModelRow from "./ModelRow";
+import { SystemPromptModelScope } from "@/shared/components/ModelPromptControl";
 import PassthroughModelsSection from "./PassthroughModelsSection";
 import CompatibleModelsSection from "./CompatibleModelsSection";
 import ConnectionRow from "./ConnectionRow";
@@ -48,6 +49,11 @@ function sleep(ms) {
 }
 
 export default function ProviderDetailPage() {
+  const params = useParams();
+  return <SystemPromptModelScope providerId={params.id}><ProviderDetailContent /></SystemPromptModelScope>;
+}
+
+function ProviderDetailContent() {
   const params = useParams();
   const router = useRouter();
   const providerId = params.id;
