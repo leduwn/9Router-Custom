@@ -847,7 +847,6 @@ export default function ProfilePage() {
           <button
             onClick={() => setLangOpen(true)}
             className="flex items-center justify-between w-full p-3 rounded-lg bg-bg border border-border hover:border-brand-500/50 transition-colors"
-            data-i18n-skip="true"
           >
             <span className="text-sm text-text-muted">Display language</span>
             <span className="text-2xl">{LOCALE_FLAGS[locale] || "🌐"}</span>
@@ -1514,11 +1513,12 @@ export default function ProfilePage() {
 
             <p className="text-xs text-text-muted italic pt-2 border-t border-border/50">
               {settings.fallbackStrategy === "round-robin"
-                ? `Currently distributing requests across all available accounts with ${settings.stickyRoundRobinLimit || 3} calls per account.`
+                ? <><span>Requests per account:</span>{" "}{settings.stickyRoundRobinLimit || 3}.</>
                 : "Currently using accounts in priority order (Fill First)."}
+              {" "}
               {settings.comboStrategy === "round-robin"
-                ? ` Combos rotate after ${settings.comboStickyRoundRobinLimit || 1} call${(settings.comboStickyRoundRobinLimit || 1) === 1 ? "" : "s"} per model.`
-                : " Combos always start with their first model."}
+                ? <><span>Requests per model in each combo:</span>{" "}{settings.comboStickyRoundRobinLimit || 1}.</>
+                : "Combos always start with their first model."}
             </p>
           </div>
         </Card>

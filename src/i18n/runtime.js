@@ -9,16 +9,15 @@ let reloadCallbacks = [];
 const translationCache = new Map();
 const translationLoads = new Map();
 let observer = null;
+let localeLoad = 0;
 
 // Load translation map once per locale
 async function loadTranslations(locale) {
   if (locale === "en") {
-    translationMap = {};
-    return;
+    return {};
   }
   if (translationCache.has(locale)) {
-    translationMap = translationCache.get(locale);
-    return;
+    return translationCache.get(locale);
   }
 
   let pending = translationLoads.get(locale);
@@ -39,10 +38,10 @@ async function loadTranslations(locale) {
   }
 
   try {
-    translationMap = await pending;
+    return await pending;
   } catch (err) {
     console.error("Failed to load translations:", err);
-    translationMap = {};
+    return {};
   }
 }
 
@@ -60,10 +59,15 @@ export function translate(text) {
   const core = text.trim();
   if (!core) return text;
   if (currentLocale === "en") return text;
-  const hit = translationMap[core];
-  if (!hit) return text;
+  const hit = Object.hasOwn(translationMap, core) && translationMap[core];
+  if (!hit || typeof hit !== "string") return text;
   const start = text.indexOf(core);
   return text.slice(0, start) + hit + text.slice(start + core.length);
+}
+
+export function translateMessage(template, values) {
+  return translate(template).replace(/\{(\w+)\}/g, (placeholder, key) =>
+    Object.hasOwn(values, key) ? String(values[key]) : placeholder);
 }
 
 // Translate one attribute, remembering its source value so locale switches and
@@ -137,6 +141,8 @@ function processTextNode(node) {
   if (parent.classList && parent.classList.contains("material-symbols-outlined")) return;
 
   const tagName = parent.tagName?.toLowerCase();
+  // An option without an explicit value uses its text as the submitted value.
+  if (tagName === "option" && !parent.hasAttribute("value")) return;
 
   // Skip elements that don't allow text nodes
   const skipTags = [
@@ -241,21 +247,28 @@ function stopObserver() {
 }
 
 // Initialize runtime i18n
+async function loadPreferredTranslations() {
+  const request = ++localeLoad;
+  const locale = getPreferredLocale();
+  const map = await loadTranslations(locale);
+  if (request !== localeLoad) return false;
+  currentLocale = locale;
+  translationMap = map;
+  if (document.documentElement) document.documentElement.lang = locale;
+  return true;
+}
+
 export async function initRuntimeI18n() {
-  if (typeof window === "undefined") return;
-
-  currentLocale = getPreferredLocale();
-  await loadTranslations(currentLocale);
-  if (currentLocale === "en") return;
-
-  processElement(document.body);
-  startObserver();
+  if (typeof window === "undefined" || !await loadPreferredTranslations()) return;
+  if (currentLocale !== "en") {
+    processElement(document.body);
+    startObserver();
+  }
 }
 
 // Reload translations when locale changes
 export async function reloadTranslations() {
-  currentLocale = getPreferredLocale();
-  await loadTranslations(currentLocale);
+  if (!await loadPreferredTranslations()) return;
 
   // Notify all registered callbacks
   reloadCallbacks.forEach(callback => callback());

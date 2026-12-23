@@ -129,7 +129,7 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
 
       {/* Portal modal - renders at document.body to avoid parent layout constraints */}
       {isOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" data-i18n-skip="true">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Overlay */}
           <div
             className="absolute inset-0 lg-scrim"
@@ -171,6 +171,7 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
                       aria-pressed={active}
                       onClick={() => handleSetLocale(item)}
                       disabled={isPending}
+                      data-i18n-skip="true"
                       className={`flex flex-col items-center justify-start gap-1 px-2 py-3 rounded-lg text-xs font-medium transition-colors w-full ${
                         active
                           ? "bg-primary/15 text-primary ring-2 ring-primary"

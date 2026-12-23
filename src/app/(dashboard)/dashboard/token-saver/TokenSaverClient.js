@@ -781,7 +781,7 @@ export default function TokenSaverClient() {
         <div className="pt-3 space-y-2">
           <p className="text-xs text-text-muted">Công tắc này chỉ điều khiển mặc định chung; prompt riêng của combo/model vẫn giữ nguyên.</p>
           <p className="text-xs text-text-muted">{customPrompt ? `${customPrompt.length} ký tự trong prompt mặc định.` : "Chưa chọn prompt mặc định."}</p>
-          <a href="/dashboard/system-prompts" className="text-sm text-primary underline">Mở thư viện System Prompts và cấu hình combo/model</a>
+          <a href="/dashboard/system-prompts" className="text-sm text-primary underline">Open the instruction library and manage assignments</a>
         </div>
         <div className="flex items-center justify-between pt-4 mt-4 border-t border-border gap-4 flex-wrap">
           <div className="min-w-0 flex-1">

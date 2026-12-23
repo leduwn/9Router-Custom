@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPreferredLocale, savePreferredLocale } from "../../src/i18n/preference.js";
-import { getCurrentLocale, initRuntimeI18n, translate } from "../../src/i18n/runtime.js";
+import { getCurrentLocale, initRuntimeI18n, reloadTranslations, translate, translateMessage } from "../../src/i18n/runtime.js";
 
 describe("dashboard locale preference", () => {
   beforeEach(() => {
@@ -14,10 +14,12 @@ describe("dashboard locale preference", () => {
     vi.stubGlobal("document", {
       cookie: "",
       body: {},
+      documentElement: {},
+      querySelectorAll: () => [],
       createTreeWalker: () => ({ nextNode: () => null }),
     });
     vi.stubGlobal("NodeFilter", { SHOW_TEXT: 4 });
-    vi.stubGlobal("MutationObserver", class { observe() {} });
+    vi.stubGlobal("MutationObserver", class { observe() {} disconnect() {} });
     vi.stubGlobal("fetch", vi.fn());
   });
 
@@ -43,6 +45,20 @@ describe("dashboard locale preference", () => {
     fetch.mockResolvedValueOnce(Response.json({ success: true, locale: "zh-CN" }));
     await savePreferredLocale("zh-CN");
     expect(getPreferredLocale()).toBe("zh-CN");
+  });
+
+  it("keeps the latest locale when an earlier dictionary download finishes last", async () => {
+    let finishDictionary;
+    document.cookie = "locale=vi";
+    fetch.mockReturnValueOnce(new Promise((resolve) => { finishDictionary = resolve; }));
+    const earlier = initRuntimeI18n();
+    document.cookie = "locale=en";
+    await reloadTranslations();
+    finishDictionary(Response.json({ Settings: "Cài đặt" }));
+    await earlier;
+    expect(document.documentElement.lang).toBe("en");
+    expect(translate("Settings")).toBe("Settings");
+    expect(translateMessage("Remove {name}?", { name: "Review {draft}" })).toBe("Remove Review {draft}?");
   });
 
   it("keeps the existing cookie preference when no browser preference is saved", () => {

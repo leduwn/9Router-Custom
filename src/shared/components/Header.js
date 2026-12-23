@@ -12,7 +12,6 @@ import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import { useHeaderFilterStore } from "@/store/headerFilterStore";
 import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS, OAUTH_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
-import { translate } from "@/i18n/runtime";
 
 const getPageInfo = (pathname) => {
   if (!pathname) return { title: "", description: "", breadcrumbs: [] };
@@ -74,6 +73,13 @@ const getPageInfo = (pathname) => {
       title: "Providers",
       description: "Manage your AI provider connections",
       icon: "dns",
+      breadcrumbs: [],
+    };
+  if (pathname === "/dashboard/system-prompts")
+    return {
+      title: "System Prompts",
+      description: "Manage instructions for combos and models",
+      icon: "description",
       breadcrumbs: [],
     };
   if (pathname.includes("/combos"))
@@ -281,7 +287,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
                       />
                     )}
                     <h1 className="truncate text-base font-bold tracking-[-0.025em] text-text-main lg:text-[22px]">
-                      {translate(crumb.label)}
+                      {crumb.label}
                     </h1>
                   </div>
                 )}
@@ -297,12 +303,12 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
                 </span>
               )}
               <h1 className="truncate text-base font-bold tracking-[-0.025em] lg:text-[22px]">
-                {translate(title)}
+                {title}
               </h1>
             </div>
             {description && (
               <p className="hidden lg:block text-sm text-text-muted truncate">
-                {translate(description)}
+                {description}
               </p>
             )}
           </div>
