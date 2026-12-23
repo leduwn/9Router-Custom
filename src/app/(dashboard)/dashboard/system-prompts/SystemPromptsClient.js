@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
-import { Button, Input, Modal } from "@/shared/components";
+import { Button, Input, Modal, SegmentedControl } from "@/shared/components";
 import SystemPromptBindingField from "@/shared/components/SystemPromptBindingField";
 import { validateSystemPromptPolicy } from "open-sse/services/systemPromptPolicy.js";
 import { SYSTEM_PROMPT_LIMITS as LIMIT } from "open-sse/config/systemPromptConstants.js";
@@ -10,6 +10,11 @@ import { translate, translateMessage } from "@/i18n/runtime";
 
 const box = "rounded-xl border border-border bg-surface p-4";
 const selectClass = "w-full rounded-lg border border-border bg-surface p-2 text-sm text-text-main";
+const views = [
+  { value: "library", label: "Library" },
+  { value: "assign", label: "Assignments" },
+  { value: "preview", label: "Preview" },
+];
 const chatCombo = (c) => !c.kind || ["chat", "llm"].includes(c.kind);
 const bindingLabel = (b, profiles) => !b || b.mode === "inherit" ? "Inherit" : b.mode === "off" ? "Disable here" : profiles.find((p) => p.id === b.profileId)?.name || "Missing instruction profile";
 const previewPhases = { user: "Request", panel: "Panel model", judge: "Judge model" };
@@ -133,13 +138,13 @@ export default function SystemPromptsClient({ initialModel = "" }) {
   const modelKeys = Object.keys(draft.modelBindings).filter((key) => key.toLowerCase().includes(search.toLowerCase()));
   const selectedCombo = combos.find((c) => c.id === comboTarget);
   return <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 sm:p-6">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-semibold">System Prompts</h1><p className="mt-1 text-sm text-text-muted">Chat instructions · Combo → model → default</p></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-text-muted">Chat instructions · Combo → model → default</p>
       <div className="flex gap-2"><Button variant="ghost" disabled={saving} onClick={() => { if ((!dirty && !editorDirty) || window.confirm(translate("Reload and discard the draft?"))) load(); }}>Reload</Button><Button disabled={!dirty || saving} onClick={() => save()}>{saving ? "Saving…" : "Save and apply"}</Button></div>
     </div>
     {dirty && <p role="status" className="rounded-lg bg-primary/10 p-3 text-sm">Unsaved changes. Preview uses your draft. Live requests change after you save.</p>}
     {error && <p role="alert" className="rounded-lg border border-red-500/30 p-3 text-sm text-red-500">{error}</p>}
     {notice && <p role="status" className="rounded-lg bg-primary/10 p-3 text-sm">{notice}</p>}
-    <div className="flex gap-2" role="tablist" aria-label="System Prompts">{[["library", "Library"], ["assign", "Assignments"], ["preview", "Preview"]].map(([key, label]) => <button key={key} role="tab" aria-selected={tab === key} className={`rounded-lg px-4 py-2 text-sm ${tab === key ? "bg-primary/10 text-primary" : "text-text-muted"}`} onClick={() => setTab(key)}>{label}</button>)}</div>
+    <SegmentedControl ariaLabel="System Prompts" options={views} value={tab} onChange={setTab} className="self-start" />
     {tab !== "preview" && <Input id="prompt-search" label="Search" placeholder="Instruction, combo, or model name…" value={search} onChange={(e) => setSearch(e.target.value)} />}
     {tab === "library" && <section className={box}><div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-medium">Library ({draft.profiles.length}/{LIMIT.profiles})</h2><Button disabled={saving || draft.profiles.length >= LIMIT.profiles} onClick={() => openEditor({ id: newSystemPromptDraftId(), name: "", description: "", text: "", revision: 0 })}>Create instruction</Button></div>
       {!matchingProfiles.length && <p className="text-sm text-text-muted">No matching instructions. Create one and assign it to a combo or model.</p>}

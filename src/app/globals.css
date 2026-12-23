@@ -781,7 +781,7 @@ button:disabled,
   --lg-inset-rim:
     inset 0 1px 2px rgba(15, 23, 42, 0.08),
     inset 0 -1px 0 rgba(255, 255, 255, 0.65);
-  --lg-glow: rgba(229, 106, 74, 0.20);
+  --lg-glow: color-mix(in srgb, var(--color-brand-500) 20%, transparent);
   --lg-surface-tint: rgba(255, 255, 255, 0.78);
   --lg-pane-tint: rgba(255, 255, 255, 0.70);
   --lg-pane-flow-tint: rgba(255, 255, 255, 0.40);
@@ -818,7 +818,7 @@ button:disabled,
   --lg-inset-rim:
     inset 0 1px 2px rgba(0, 0, 0, 0.45),
     inset 0 -1px 0 rgba(255, 255, 255, 0.08);
-  --lg-glow: rgba(229, 106, 74, 0.26);
+  --lg-glow: color-mix(in srgb, var(--color-brand-500) 26%, transparent);
   --lg-surface-tint: rgba(44, 44, 46, 0.84);
   --lg-pane-tint: rgba(44, 44, 46, 0.70);
   --lg-pane-flow-tint: rgba(44, 44, 46, 0.40);
@@ -901,19 +901,19 @@ button:disabled,
   isolation: isolate;
   background-image:
     radial-gradient(64% 54% at 102% 2%, rgba(255, 255, 255, 0.55), transparent 58%),
-    radial-gradient(56% 46% at 52% 110%, rgba(196, 181, 253, 0.14), transparent 62%),
+    radial-gradient(56% 46% at 52% 110%, color-mix(in srgb, var(--color-brand-400) 14%, transparent), transparent 62%),
     url("/backgrounds/wallpaper.svg"),
-    linear-gradient(155deg, #fbfbfa 0%, #f4f4f2 58%, #f7f7f5 100%);
+    linear-gradient(155deg, var(--color-surface) 0%, var(--color-bg-alt) 58%, var(--color-bg) 100%);
   background-repeat: no-repeat, no-repeat, repeat, no-repeat;
   background-size: auto, auto, 460px 460px, auto;
 }
 .dark .lg-stage {
   background-image:
-    radial-gradient(90% 70% at 12% -8%, rgba(255, 176, 92, 0.15), transparent 60%),
+    radial-gradient(90% 70% at 12% -8%, color-mix(in srgb, var(--color-brand-500) 15%, transparent), transparent 60%),
     radial-gradient(80% 62% at 100% 0%, rgba(255, 255, 255, 0.06), transparent 55%),
-    radial-gradient(70% 55% at 45% 112%, rgba(45, 212, 191, 0.10), transparent 62%),
+    radial-gradient(70% 55% at 45% 112%, color-mix(in srgb, var(--color-brand-400) 10%, transparent), transparent 62%),
     url("/backgrounds/wallpaper-dark.svg"),
-    linear-gradient(160deg, #1c1c1e 0%, #1a1a1a 60%, #18181a 100%);
+    linear-gradient(160deg, var(--color-bg-alt) 0%, var(--color-bg) 60%, var(--color-bg) 100%);
   background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
   background-size: auto, auto, auto, 460px 460px, auto;
 }

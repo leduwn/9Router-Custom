@@ -47,7 +47,7 @@ export default function TopModelsChart({ byModel }) {
             type="button"
             aria-pressed={viewMode === "tokens"}
             onClick={() => setViewMode("tokens")}
-            className={`px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors ${viewMode === "tokens" ? "bg-[#e56a4a] text-white shadow-sm" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
+            className={`px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors ${viewMode === "tokens" ? "bg-brand-700 text-white shadow-sm" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
           >
             Tokens
           </button>
@@ -55,7 +55,7 @@ export default function TopModelsChart({ byModel }) {
             type="button"
             aria-pressed={viewMode === "requests"}
             onClick={() => setViewMode("requests")}
-            className={`px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors ${viewMode === "requests" ? "bg-[#e56a4a] text-white shadow-sm" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
+            className={`px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors ${viewMode === "requests" ? "bg-brand-700 text-white shadow-sm" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
           >
             Requests
           </button>

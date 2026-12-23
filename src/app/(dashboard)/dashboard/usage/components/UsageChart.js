@@ -68,7 +68,7 @@ export default function UsageChart({ period = "7d" }) {
             type="button"
             aria-pressed={viewMode === m.value}
             onClick={() => setViewMode(m.value)}
-            className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${viewMode === m.value ? "bg-[#e56a4a] text-white shadow-sm" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
+            className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${viewMode === m.value ? "bg-brand-700 text-white shadow-sm" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
           >
             {m.label}
           </button>

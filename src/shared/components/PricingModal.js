@@ -212,7 +212,7 @@ export default function PricingModal({ isOpen, onClose, onSave }) {
             <button
               type="button"
               onClick={handleSave}
-              className="px-4 py-2 text-sm bg-[#e56a4a] text-white rounded hover:bg-[#c24a2f] transition-colors disabled:opacity-50"
+              className="px-4 py-2 text-sm bg-brand-700 text-white rounded hover:bg-brand-800 transition-colors disabled:opacity-50"
               disabled={saving}
             >
               {saving ? "Saving..." : "Save Changes"}

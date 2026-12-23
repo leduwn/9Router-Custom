@@ -16,6 +16,19 @@ import { getProviderIconSrc } from "@/shared/utils/providerIcon";
 const getPageInfo = (pathname) => {
   if (!pathname) return { title: "", description: "", breadcrumbs: [] };
 
+  if (pathname === "/dashboard/media-providers/web") {
+    return { title: "Web Fetch & Search", icon: "travel_explore", breadcrumbs: [] };
+  }
+  if (pathname.startsWith("/dashboard/media-providers/combo/")) {
+    return { title: "Media Combo", icon: "layers", breadcrumbs: [] };
+  }
+  if (pathname === "/dashboard/basic-chat") {
+    return { title: "Basic Chat", icon: "chat", breadcrumbs: [] };
+  }
+  if (pathname === "/dashboard/pxpipe") {
+    return { title: "PXPIPE", icon: "image", breadcrumbs: [] };
+  }
+
   // Media provider detail: /dashboard/media-providers/[kind]/[id]
   const mediaDetailMatch = pathname.match(/\/media-providers\/([^/]+)\/([^/]+)$/);
   if (mediaDetailMatch) {
@@ -238,88 +251,93 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
   };
 
   return (
-    <header className="z-20 flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface/72 px-4 py-3 backdrop-blur-xl lg:px-9">
-      {/* Mobile menu button */}
-      <div className="flex items-center gap-3 lg:hidden shrink-0">
+    <header className="z-20 grid min-h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-2 py-2 sm:gap-x-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:px-6">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {showMenuButton && (
           <button
             type="button"
             onClick={onMenuClick}
-            className="flex size-9 items-center justify-center rounded-xl text-text-main transition-colors hover:bg-surface-2 hover:text-primary"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-text-main transition-colors hover:bg-surface-2 hover:text-primary lg:hidden"
+            aria-label="Open navigation"
           >
-            <span className="material-symbols-outlined">menu</span>
+            <span aria-hidden="true" className="material-symbols-outlined">menu</span>
           </button>
         )}
-      </div>
 
-      {/* Page title with breadcrumbs */}
-      <div className="flex flex-col min-w-0 flex-1">
-        {breadcrumbs.length > 0 ? (
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-            {breadcrumbs.map((crumb, index) => (
-              <div
-                key={`${crumb.label}-${crumb.href || "current"}`}
-                className={`items-center gap-1.5 sm:gap-2 min-w-0 ${
-                  index < breadcrumbs.length - 1 ? "hidden sm:flex shrink-0" : "flex flex-1"
-                }`}
-              >
-                {index > 0 && (
-                  <span className="material-symbols-outlined text-text-muted text-base hidden sm:inline">
-                    chevron_right
+        {/* Page title with breadcrumbs */}
+        <div className="flex flex-col min-w-0 flex-1">
+          {breadcrumbs.length > 0 ? (
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              {breadcrumbs.map((crumb, index) => (
+                <div
+                  key={`${crumb.label}-${crumb.href || "current"}`}
+                  className={`items-center gap-1.5 sm:gap-2 min-w-0 ${
+                    index < breadcrumbs.length - 1 ? "hidden sm:flex shrink-0" : "flex flex-1"
+                  }`}
+                >
+                  {index > 0 && (
+                    <span className="material-symbols-outlined text-text-muted text-base hidden sm:inline">
+                      chevron_right
+                    </span>
+                  )}
+                  {crumb.href ? (
+                    <Link
+                      href={crumb.href}
+                      className="text-text-muted hover:text-primary transition-colors truncate"
+                    >
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                      {crumb.image && (
+                        <ProviderIcon
+                          src={crumb.image}
+                          alt={crumb.label}
+                          size={28}
+                          className="object-contain rounded max-w-[24px] max-h-[24px] sm:max-w-[28px] sm:max-h-[28px] shrink-0"
+                          fallbackText={crumb.label.slice(0, 2).toUpperCase()}
+                        />
+                      )}
+                      <h1 className="truncate text-base font-bold tracking-[-0.025em] text-text-main lg:text-[22px]">
+                        {crumb.label}
+                      </h1>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : title ? (
+            <div>
+              <div className="flex items-center gap-2">
+                {icon && (
+                  <span className="material-symbols-outlined text-primary text-xl lg:text-2xl">
+                    {icon}
                   </span>
                 )}
-                {crumb.href ? (
-                  <Link
-                    href={crumb.href}
-                    className="text-text-muted hover:text-primary transition-colors truncate"
-                  >
-                    {crumb.label}
-                  </Link>
-                ) : (
-                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                    {crumb.image && (
-                      <ProviderIcon
-                        src={crumb.image}
-                        alt={crumb.label}
-                        size={28}
-                        className="object-contain rounded max-w-[24px] max-h-[24px] sm:max-w-[28px] sm:max-h-[28px] shrink-0"
-                        fallbackText={crumb.label.slice(0, 2).toUpperCase()}
-                      />
-                    )}
-                    <h1 className="truncate text-base font-bold tracking-[-0.025em] text-text-main lg:text-[22px]">
-                      {crumb.label}
-                    </h1>
-                  </div>
-                )}
+                <h1 className="truncate text-base font-bold tracking-[-0.025em] lg:text-[22px]">
+                  {title}
+                </h1>
               </div>
-            ))}
-          </div>
-        ) : title ? (
-          <div>
-            <div className="flex items-center gap-2">
-              {icon && (
-                <span className="material-symbols-outlined text-primary text-xl lg:text-2xl">
-                  {icon}
-                </span>
+              {description && (
+                <p className="hidden lg:block text-sm text-text-muted truncate">
+                  {description}
+                </p>
               )}
-              <h1 className="truncate text-base font-bold tracking-[-0.025em] lg:text-[22px]">
-                {title}
-              </h1>
             </div>
-            {description && (
-              <p className="hidden lg:block text-sm text-text-muted truncate">
-                {description}
-              </p>
-            )}
-          </div>
-        ) : null}
+          ) : null}
+        </div>
+      </div>
+
+      <div className="order-last col-span-full grid grid-flow-col auto-cols-fr gap-2 empty:hidden lg:order-none lg:col-span-1 lg:auto-cols-auto">
+        <HeaderFilter />
+        <HeaderSearch />
       </div>
 
       {/* Right actions */}
       <div className="flex items-center gap-1.5 shrink-0">
         {displayName && (loginMethod === "OIDC" || loginMethod === "SAML") && (
           <div
-            className="hidden sm:flex h-9 items-center max-w-[220px] px-3 rounded-full lg-inset text-xs text-text-muted truncate"
+            className="hidden xl:flex h-9 items-center max-w-[220px] px-3 rounded-full lg-inset text-xs text-text-muted truncate"
             title={displayName}
           >
             <span aria-hidden="true" className="material-symbols-outlined mr-1.5 text-primary" style={{ fontSize: "14px" }}>person</span>
@@ -329,11 +347,11 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
             </span>
           </div>
         )}
-        <HeaderFilter />
-        <HeaderSearch />
-        <ThemeToggle />
-        <HeaderLanguage />
-        <HeaderMenu onLogout={handleLogout} />
+        <div className="lg-inset flex min-h-9 items-center gap-0.5 rounded-full p-0.5">
+          <ThemeToggle />
+          <HeaderLanguage />
+          <HeaderMenu onLogout={handleLogout} />
+        </div>
       </div>
     </header>
   );
@@ -348,7 +366,7 @@ function HeaderFilter() {
   if (!visible) return null;
 
   return (
-    <div className="relative w-[120px] sm:w-[140px]">
+    <div className="relative min-w-0 lg:w-[140px]">
       <select
         value={value}
         onChange={(e) => setValue(e.target.value)}
@@ -374,7 +392,7 @@ function HeaderSearch() {
   if (!visible) return null;
 
   return (
-    <div className="relative w-[160px] sm:w-[220px]">
+    <div className="relative min-w-0 lg:w-[200px] xl:w-[220px]">
       <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" style={{ fontSize: "18px" }}>
         search
       </span>
@@ -383,7 +401,8 @@ function HeaderSearch() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={placeholder}
-        className="h-9 w-full rounded-xl border border-border bg-surface/80 pl-8 pr-8 text-sm shadow-[var(--shadow-soft)] transition-all placeholder:text-text-subtle focus:border-primary/40 focus:outline-none"
+        aria-label={placeholder || "Search"}
+        className="lg-inset h-9 w-full rounded-full pl-8 pr-8 text-sm text-text-main transition-colors placeholder:text-text-muted/70 focus:outline-none focus:ring-2 focus:ring-brand-500/25"
       />
       {query && (
         <button

@@ -782,7 +782,7 @@ export default function ProfilePage() {
                   className={cn(
                     "flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-full font-medium transition-all flex-1 sm:flex-initial",
                     theme === option
-                      ? "bg-[#e56a4a] text-white shadow-sm"
+                      ? "bg-brand-700 text-white shadow-sm"
                       : "text-text-muted hover:text-text-main"
                   )}
                 >
@@ -976,7 +976,7 @@ export default function ProfilePage() {
                     className={cn(
                       "flex-1 py-1.5 px-3 rounded-full font-medium text-xs sm:text-sm transition-all text-center",
                       ssoTypeTab === "saml"
-                        ? "bg-[#e56a4a] text-white shadow-sm"
+                        ? "bg-brand-700 text-white shadow-sm"
                         : "text-text-muted hover:text-text-main"
                     )}
                   >
@@ -989,7 +989,7 @@ export default function ProfilePage() {
                     className={cn(
                       "flex-1 py-1.5 px-3 rounded-full font-medium text-xs sm:text-sm transition-all text-center",
                       ssoTypeTab === "oidc"
-                        ? "bg-[#e56a4a] text-white shadow-sm"
+                        ? "bg-brand-700 text-white shadow-sm"
                         : "text-text-muted hover:text-text-main"
                     )}
                   >
