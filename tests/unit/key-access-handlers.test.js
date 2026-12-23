@@ -172,7 +172,8 @@ const handlers = [
   }, "openai/whisper-1", "groq/whisper-large-v3"],
   ["video", (m, k) => handleVideoCreate(post("/v1/videos/generations", { model: m, prompt: "x" }, k), "generations"), "xai/grok-imagine-video", "xai/grok-imagine-video-pro"],
   ["search", (m, k) => handleSearch(post("/v1/search", { model: m, query: "x" }, k)), "tavily", "exa"],
-  ["fetch", (m, k) => handleFetch(post("/v1/web/fetch", { model: m, url: "https://example.com" }, k)), "tavily", "firecrawl"],
+  // A public IP literal keeps this access-control fixture independent of DNS.
+  ["fetch", (m, k) => handleFetch(post("/v1/web/fetch", { model: m, url: "https://93.184.216.34" }, k)), "tavily", "firecrawl"],
   ["systemone", (m, k) => handleSystemone(post("/v1/systemone", { model: m, state: {}, questions: { q: "?" } }, k)), "openai/gpt-4o", "openai/gpt-4.1"],
   ["gemini-native-tts", (m, k) => geminiRoute.POST(
     new Request(`http://localhost/v1beta/models/${m}:generateContent`, {
