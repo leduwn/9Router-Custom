@@ -10,11 +10,11 @@ File này là nguồn theo dõi chính cho mọi lần đồng bộ 9Router gố
 
 | Trường | Giá trị |
 |---|---|
-| Phiên bản tài liệu | 2.4 |
-| Cập nhật gần nhất | 2026-12-04 |
-| Upstream base đã hoàn thành gần nhất | `v0.5.123` / `5ae63d22` |
-| Custom snapshot đã hoàn thành gần nhất | `origin/main` / `13299a5f` (mã tính năng đã triển khai cả ba instance; commit tài liệu sau đó không đổi runtime) |
-| Đợt update upstream đang hoạt động | Không có — `UPD-009` đã hoàn thành |
+| Phiên bản tài liệu | 2.5 |
+| Cập nhật gần nhất | 2026-12-23 |
+| Upstream base đã hoàn thành gần nhất | `v0.6.5` / `e6214d74` |
+| Custom snapshot đã hoàn thành gần nhất | `origin/main` / `55c7365f` đã triển khai cả ba instance |
+| Đợt update upstream đang hoạt động | Không có — `UPD-010` đã hoàn thành |
 | Nơi ghi tiến độ | Mục 16 — Nhật ký update |
 | Custom mới sau UPD-009 | System Prompts theo combo/model — code `13299a5f`, HOÀN THÀNH kiểm thử và rollout cả ba instance |
 
@@ -44,7 +44,7 @@ Ngoại lệ: BỊ CHẶN hoặc HỦY
 - Nhánh được dùng làm nguồn sự thật cho lần triển khai gần nhất: `main` (`goc` là mốc custom lịch sử).
 - Snapshot đã xác minh trực tiếp từ GitHub gần nhất ngày 2026-09-07: `f88330f843e4469093247a91a332a949287192ed`
 - Điểm bắt đầu của bản custom: tag upstream `v0.5.45`, commit `6fcd2733`
-- Upstream base hiện tại sau UPD-009: `v0.5.123` / `5ae63d22`; mã custom chạy thật sau tính năng System Prompts: `13299a5f`.
+- Upstream base hiện tại sau UPD-010 là `v0.6.5` / `e6214d74`. Mã custom đã triển khai là `55c7365f`.
 - Phạm vi lịch sử từ `v0.5.45` đến `origin/goc`: 175 commit, 440 file, 28011 dòng thêm và 4514 dòng xóa.
 - Trạng thái file trong các thư mục local không được dùng để kết luận nội dung tài liệu này. Mọi mô tả về mã nguồn bên dưới dựa trên object Git của `origin/goc`, không dựa trên working tree.
 
@@ -940,7 +940,7 @@ Không phải mọi kết quả chứa `9router` đều cần đổi. Các tên 
 
 ```text
 Base upstream/tag:  5ae63d22  v0.5.123
-Remote main (deploy): origin/main — mã tính năng 13299a5f; commit tài liệu mới hơn không đổi runtime
+Remote main (deploy): origin/main — mã tính năng 55c7365f; commit tài liệu mới hơn không đổi runtime
 Branding/Docker:    caf4b9b8
 Token Limit:        b11d67ac
 Allowed Models:     370112b5
@@ -963,8 +963,6 @@ Schema version:     5
 
 ## 16. Nhật ký update
 
-UPD-010 — ĐANG PHÂN TÍCH. Upstream v0.5.123 / 5ae63d22 → v0.6.5 / e6214d74. Custom fcd33c19, nhánh codex/update-v0.6.5. Mặc định System Prompts đang tắt trên cả ba instance. Giữ các gán riêng đã lưu.
-
 Đây là phần phải được cập nhật trong lúc làm việc, không chỉ sau khi code xong. Bản ghi mới nhất đặt trên cùng. Khi một đợt hoàn thành, giữ nguyên bản ghi đó và tạo bản ghi mới phía trên cho lần tiếp theo.
 
 ### GOOGLE-403 — Antigravity và Gemini API (2026-11-18)
@@ -977,7 +975,20 @@ UPD-010 — ĐANG PHÂN TÍCH. Upstream v0.5.123 / 5ae63d22 → v0.6.5 / e6214d7
 
 ### UPD-010 — Đồng bộ v0.6.5
 
-- Base upstream: `v0.5.123` / `5ae63d22`. Base code custom đã triển khai: `13299a5f` sau System Prompts (GitHub main; các commit tài liệu sau đó không thay runtime).
+- Upstream `v0.5.123 / 5ae63d22` → `v0.6.5 / e6214d74`. Custom `fcd33c19` → `55c7365f` trên main. Trạng thái: HOÀN THÀNH.
+- Hợp nhất routing combo lồng, chống vòng lặp và capacity adapter từ upstream với snapshot System Prompts theo request. Claude Messages tiếp tục dùng SSE keepalive. Giữ hoàn tất usage một lần theo dedupe key và upstream image usage reporting cho Muse.
+- Schema backup tăng lên 6, thêm các cột note/limit/expiry dạng nullable. Giữ cột quota tổng/ngày/giờ, giờ reset Việt Nam, quyền truy cập theo key và dữ liệu đã lưu. Giữ màn hình API Key custom có các trường quota này.
+- System Prompts tiếp tục là màn hình cấu hình chung cho mặc định, combo và model. Upstream có trình sửa prompt preset riêng, nhưng bản custom dùng thư viện hiện có để quản lý toàn bộ chỉ dẫn. Mặc định cả ba instance đã off từ trước. Các liên kết gán riêng được giữ.
+- GitHub push protection phát hiện credentials của Google AI Plan trong upstream. Dùng commit gộp sạch dựa trên main hiện tại, đưa client ID/secret của riêng provider mới vào biến môi trường. Giữ OAuth đã cấu hình cho các provider hiện có.
+- Kiểm thử `55c7365f`: 354/354 test thuộc 32 file. Smoke HTTP bản tích hợp trước chỉnh credentials: 9 nhóm đạt, Claude chờ upstream 135 giây vẫn trả kết quả và gửi 9 ping, khoảng cách lớn nhất 15.011 ms. Deadline 180 giây chỉ được áp dụng trên fixture.
+- Production Docker build từ `55c7365f` đạt 154/154 trang và chạy lại 9 nhóm smoke HTTP thành công. Rehearsal DB không có mạng cho từng instance xác nhận schema 6 và bảo toàn dữ liệu cấu hình.
+- Rollout theo thứ tự Duwn custom → Duwn chính → Tùng. Cả ba xác minh health, cấu hình Docker và dữ liệu cấu hình. Hai lần guard rollback trong Duwn xử lý biểu diễn DNS trống và cache `providerModels` tự cập nhật. Guard vẫn kiểm tra DNS thực, custom models, alias và mọi dữ liệu cấu hình. Node base lên 22.24.0, giữ `NODE_OPTIONS` và cổng riêng. Tùng giữ shm 1 GiB, Chromium nâng lên 159.0.8154.58.
+- Backup SQLite online đã integrity-check và image rollback ở từng máy. Image rollback mang tên `9router-upd010-rollback:<container>`.
+  - duwnpanel, `9router-custom-app-1` tại :20220: `/root/9router-system-prompts-9router-custom-app-1-20261223T015031Z-aA8Q`.
+  - duwnpanel, `9router-duwn` tại :20128: `/root/9router-system-prompts-9router-duwn-20261223T015031Z-s7Gk`.
+  - tungpanel, `9router` tại :20127: `/root/9router-system-prompts-9router-20261223T015031Z-ZAsX`.
+- System Prompts mặc định xác minh off trên cả ba sau rollout. Giữ profile và các gán riêng đã tồn tại. Không đưa credentials mới vào cấu hình VPS.
+
 
 ### UPD-009 — Update lên upstream `v0.5.123`
 
