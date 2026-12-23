@@ -49,7 +49,7 @@ async function requireValidApiKey(request) {
   const settings = await getSettings();
   if (settings.requireApiKey) {
     if (!apiKey) return errorResponse(HTTP_STATUS.UNAUTHORIZED, "Missing API key");
-    const access = await getApiKeyAccess(apiKey, modelStr);
+    const access = await getApiKeyAccess(apiKey);
     if (!access.valid) return errorResponse(access.status, access.message);
   }
   return null;

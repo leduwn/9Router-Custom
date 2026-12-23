@@ -8,14 +8,16 @@ const fx = vi.hoisted(() => ({
     { id: "c1", name: "Main", models: ["openai/model-a", "openai/model-b"] },
   ],
   keys: {},
+  requireApiKey: false,
 }));
 const mocks = vi.hoisted(() => ({
   getProviderCredentials: vi.fn(),
   handleChatCore: vi.fn(),
+  getApiKeyAccess: vi.fn(),
 }));
 
 vi.mock("@/lib/localDb", () => ({
-  getSettings: async () => ({ requireApiKey: false, comboStrategy: "fallback" }),
+  getSettings: async () => ({ requireApiKey: fx.requireApiKey, comboStrategy: "fallback" }),
   getModelAliases: async () => ({}),
   getComboByName: async (name) => fx.combos.find((c) => c.name === name) || null,
   getProviderNodes: async () => [],
@@ -37,6 +39,7 @@ vi.mock("@/sse/services/auth.js", () => ({
     return a?.startsWith("Bearer ") ? a.slice(7) : request.headers.get("x-api-key");
   },
   isValidApiKey: async () => true,
+  getApiKeyAccess: mocks.getApiKeyAccess,
 }));
 vi.mock("@/sse/services/tokenRefresh.js", () => ({
   checkAndRefreshToken: async (_p, c) => c,
@@ -49,7 +52,7 @@ const { handleEmbeddings } = await import("../../src/sse/handlers/embeddings.js"
 const { handleImageGeneration } = await import("../../src/sse/handlers/imageGeneration.js");
 const { handleTts } = await import("../../src/sse/handlers/tts.js");
 const { handleStt } = await import("../../src/sse/handlers/stt.js");
-const { handleVideoCreate } = await import("../../src/sse/handlers/videoGeneration.js");
+const { handleVideoCreate, handleVideoGet } = await import("../../src/sse/handlers/videoGeneration.js");
 const { handleSearch } = await import("../../src/sse/handlers/search.js");
 const { handleFetch } = await import("../../src/sse/handlers/fetch.js");
 const { handleSystemone } = await import("../../src/sse/handlers/systemone.js");
@@ -74,6 +77,8 @@ const post = (path, body, k, extra = {}) => new Request(`http://localhost${path}
 
 beforeEach(() => {
   vi.clearAllMocks();
+  fx.requireApiKey = false;
+  mocks.getApiKeyAccess.mockResolvedValue({ valid: true });
   fx.keys = {
     "sk-open": { id: "o", name: "open", isActive: true, access: { restricted: false, allow: [] } },
     "sk-combo": { id: "c", name: "combo", isActive: true, access: { restricted: true, allow: ["Main"] } },
@@ -204,6 +209,30 @@ describe("video: a body without a readable model is denied for restricted keys",
     const noModel = (k) => handleVideoCreate(post("/v1/videos/generations", { prompt: "x" }, k), "generations");
     expect((await noModel("sk-media")).status).toBe(403);
     expect((await noModel("sk-open")).status).not.toBe(403);
+  });
+});
+
+describe("search and video with mandatory API keys", () => {
+  beforeEach(() => { fx.requireApiKey = true; });
+
+  const search = (key) => handleSearch(post("/v1/search", { provider: "tavily", query: "x" }, key));
+  const video = (key) => handleVideoCreate(post("/v1/videos/generations", { model: "xai/grok-imagine-video" }, key), "generations");
+  const poll = (key) => handleVideoGet(new Request("http://localhost/v1/videos/task", { headers: auth(key) }), "task");
+
+  it("checks the search target and accepts video creation and polling without a model in the auth check", async () => {
+    for (const handler of [search, video, poll]) {
+      expect((await handler("sk-media")).status).toBe(400); // No provider credentials in the fixture.
+    }
+    expect(mocks.getApiKeyAccess.mock.calls).toEqual([["sk-media", "tavily"], ["sk-media"], ["sk-media"]]);
+    expect(mocks.getProviderCredentials).toHaveBeenCalledTimes(3);
+  });
+
+  it("returns the quota response and stops before provider credential lookup", async () => {
+    mocks.getApiKeyAccess.mockResolvedValue({ valid: false, status: 429, message: "Token limit exceeded" });
+    for (const handler of [search, video, poll]) {
+      expect((await handler("sk-media")).status).toBe(429);
+    }
+    expect(mocks.getProviderCredentials).not.toHaveBeenCalled();
   });
 });
 

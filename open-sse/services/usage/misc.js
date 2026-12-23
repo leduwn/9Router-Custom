@@ -16,12 +16,7 @@ const VERCEL_AI_GATEWAY_CREDITS_URL = U("vercel-ai-gateway").url;
  * iFlow Usage
  */
 export async function getIflowUsage(accessToken) {
-  try {
-    // iFlow may have usage endpoint
-    return { message: "iFlow connected. Usage tracked per request." };
-  } catch (error) {
-    return { message: "Unable to fetch iFlow usage." };
-  }
+  return { message: "iFlow connected. Usage tracked per request." };
 }
 
 const OLLAMA_LIMIT_WINDOWS = {
