@@ -9,18 +9,16 @@ import {
   Controls,
   BaseEdge,
   getBezierPath,
+  useStore,
+  useUpdateNodeInternals,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/providerIcon";
 
-// Force-stop FE animation if a provider stays active longer than this
-const FE_ACTIVE_TIMEOUT_MS = 60000;
-const FE_ACTIVE_TICK_MS = 1000;
-
-// Kame + electric particles along active edges
-const KAME_PARTICLE_COUNT = 6;
-const SPARK_COUNT = 5;
+// Energy orbs + electric sparks along active edges
+const KAME_PARTICLE_COUNT = 3;
+const SPARK_COUNT = 2;
 
 function getProviderConfig(providerId) {
   return AI_PROVIDERS[providerId] || { color: "#6b7280", name: providerId };
@@ -36,10 +34,10 @@ function ProviderNode({ data }) {
   const [imgError, setImgError] = useState(false);
   return (
     <div
-      className="flex items-center gap-2.5 px-4 py-2.5 rounded-lg border-2 transition-all duration-300 bg-bg"
+      className="flex items-center gap-2.5 px-4 py-2.5 rounded-[14px] border bg-surface transition-[border-color,box-shadow] duration-300"
       style={{
         borderColor: active ? color : "var(--color-border)",
-        boxShadow: active ? `0 0 16px ${color}40` : "none",
+        boxShadow: active ? `0 0 0 3px ${color}18, 0 0 22px ${color}38` : "none",
         minWidth: "150px",
       }}
     >
@@ -72,18 +70,16 @@ function ProviderNode({ data }) {
       </div>
 
       {/* Provider name */}
-      <span
-        className="text-base font-medium truncate"
-        style={{ color: active ? color : "var(--color-text)" }}
-      >
+      <span className="text-sm font-medium truncate" style={{ color: active ? color : "var(--color-text-main)" }}>
         {label}
       </span>
+      <span className="sr-only">{active ? "Active" : "Idle"}</span>
 
       {/* Active indicator */}
       {active && (
         <span className="relative flex h-2 w-2 shrink-0">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ backgroundColor: color }} />
-          <span className="relative inline-flex rounded-full h-2 w-2" style={{ backgroundColor: color }} />
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-60" style={{ backgroundColor: color }} />
+          <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
         </span>
       )}
     </div>
@@ -99,12 +95,13 @@ function RouterNode({ data }) {
   const powering = (data.activeCount || 0) > 0;
   return (
     <div
-      className={`relative z-[1] flex items-center justify-center px-5 py-3 rounded-xl border-2 min-w-[130px] ${
+      className={`relative z-[1] flex items-center justify-center px-5 py-3 rounded-[16px] border min-w-[130px] ${
         powering
           ? "topology-router-core border-primary bg-primary/15"
           : "border-primary bg-primary/5 shadow-md"
       }`}
     >
+      {powering && <span aria-hidden className="topology-router-aura" />}
       <Handle type="source" position={Position.Top} id="top" className="!bg-transparent !border-0 !w-0 !h-0" />
       <Handle type="source" position={Position.Bottom} id="bottom" className="!bg-transparent !border-0 !w-0 !h-0" />
       <Handle type="source" position={Position.Left} id="left" className="!bg-transparent !border-0 !w-0 !h-0" />
@@ -133,7 +130,7 @@ RouterNode.propTypes = {
   data: PropTypes.object.isRequired,
 };
 
-// Active: electric kame beam (multi-layer stroke + sparks). Idle/last/error: solid BaseEdge.
+// Active: soft glass glow + flowing light. Idle/error: solid BaseEdge.
 function TopologyEdge({
   id,
   sourceX,
@@ -154,8 +151,9 @@ function TopologyEdge({
     targetPosition,
   });
   const active = !!data?.active;
+  const reduceMotion = !!data?.reduceMotion;
   const stroke = style.stroke || "var(--color-border)";
-  const filterId = `topo-electric-${id}`;
+  const gradientId = `topology-gradient-${id}`;
 
   if (!active) {
     return <BaseEdge id={id} path={edgePath} style={{ ...style, stroke }} />;
@@ -164,23 +162,28 @@ function TopologyEdge({
   return (
     <g className="topology-edge-electric">
       <defs>
-        <filter id={filterId} x="-40%" y="-40%" width="180%" height="180%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="2" result="noise">
-            <animate attributeName="baseFrequency" values="0.8;1.4;0.8" dur="0.25s" repeatCount="indefinite" />
-          </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.5" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
+        <linearGradient
+          id={gradientId}
+          gradientUnits="userSpaceOnUse"
+          x1={sourceX}
+          y1={sourceY}
+          x2={targetX}
+          y2={targetY}
+        >
+          <stop offset="0%" stopColor="var(--color-primary)" />
+          <stop offset="55%" stopColor="#fbbf24" />
+          <stop offset="100%" stopColor="#22d3ee" />
+        </linearGradient>
       </defs>
-      {/* Outer electric halo */}
+      {/* Outer glow */}
       <path
         d={edgePath}
         fill="none"
         stroke="#2188ff"
         strokeWidth={10}
-        strokeOpacity={0.35}
+        strokeOpacity={0.32}
         strokeLinecap="round"
-        filter={`url(#${filterId})`}
-        className="topology-edge-halo"
+        className={reduceMotion ? undefined : "topology-edge-halo"}
       />
       {/* Mid plasma */}
       <path
@@ -188,17 +191,16 @@ function TopologyEdge({
         fill="none"
         stroke="#2188ff"
         strokeWidth={5}
-        strokeOpacity={0.85}
+        strokeOpacity={0.9}
         strokeLinecap="round"
-        filter={`url(#${filterId})`}
-        className="topology-edge-plasma"
+        className={reduceMotion ? undefined : "topology-edge-plasma"}
       />
       {/* Hot white core */}
       <BaseEdge
         id={id}
         path={edgePath}
-        style={{ stroke: "#f8fafc", strokeWidth: 2.2, opacity: 1 }}
-        className="topology-edge-kame"
+        style={{ stroke: "#f8fafc", strokeWidth: 2.4, opacity: 1 }}
+        className={reduceMotion ? undefined : "topology-edge-kame"}
       />
       {/* Energy orbs */}
       {Array.from({ length: KAME_PARTICLE_COUNT }, (_, i) => (
@@ -259,8 +261,40 @@ TopologyEdge.propTypes = {
 const nodeTypes = { provider: ProviderNode, router: RouterNode };
 const edgeTypes = { topology: TopologyEdge };
 
+// Grace period before forcing a DOM re-measure of nodes xyflow lost track of.
+const REMEASURE_DELAY_MS = 250;
+
+// Ids of rendered nodes that xyflow has no handle bounds for (= not measured).
+const unmeasuredNodeIds = (s) => {
+  const ids = [];
+  s.nodeLookup.forEach((n) => {
+    if (!n.hidden && !n.internals.handleBounds) ids.push(n.id);
+  });
+  return ids.join(",");
+};
+
+// Safety net, rendered inside <ReactFlow>. xyflow re-measures a node only when
+// its ResizeObserver reports a size change. When it drops a node's measurement
+// right after that observer already reported the current size, nothing ever
+// fires again: the node stays `visibility: hidden` and its edges are never
+// drawn, while the DOM element itself has a perfectly good size. Seen as
+// "canvas blank, only the 9Router chip comes back on a request" (the router's
+// badge changes its size; provider chips never change size). If nodes are
+// still unmeasured after a short grace period, measure them straight from the
+// DOM instead of waiting for a resize that will not come.
+function MeasurementGuard() {
+  const missing = useStore(unmeasuredNodeIds);
+  const updateNodeInternals = useUpdateNodeInternals();
+  useEffect(() => {
+    if (!missing) return undefined;
+    const id = setTimeout(() => updateNodeInternals(missing.split(",")), REMEASURE_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [missing, updateNodeInternals]);
+  return null;
+}
+
 // Place N nodes evenly along an ellipse around the router center.
-function buildLayout(providers, activeSet, lastSet, errorSet) {
+function buildLayout(providers, activeSet, errorSet, reduceMotion = false) {
   const nodeW = 180;
   const nodeH = 30;
   const routerW = 120;
@@ -291,7 +325,7 @@ function buildLayout(providers, activeSet, lastSet, errorSet) {
     draggable: false,
   });
 
-  const edgeStyle = (active, last, error) => {
+  const edgeStyle = (active, error) => {
     if (error) return { stroke: "#ef4444", strokeWidth: 2.5, opacity: 0.9 };
     if (active) return { stroke: "#2188ff", strokeWidth: 3.5, opacity: 1 };
     if (last) return { stroke: "#f59e0b", strokeWidth: 2, opacity: 0.7 };
@@ -301,7 +335,6 @@ function buildLayout(providers, activeSet, lastSet, errorSet) {
   providers.forEach((p, i) => {
     const config = getProviderConfig(p.provider);
     const active = activeSet.has(p.provider?.toLowerCase());
-    const last = !active && lastSet.has(p.provider?.toLowerCase());
     const error = !active && errorSet.has(p.provider?.toLowerCase());
     const nodeId = `provider-${p.provider}`;
     const data = {
@@ -344,63 +377,48 @@ function buildLayout(providers, activeSet, lastSet, errorSet) {
       sourceHandle,
       target: nodeId,
       targetHandle,
-      // Built-in animated uses stroke-dasharray (CPU-heavy); use particle beam instead
       animated: false,
-      data: { active },
-      style: edgeStyle(active, last, error),
+      data: { active, reduceMotion },
+      style: edgeStyle(active, error),
     });
   });
 
   return { nodes, edges };
 }
 
-export default function ProviderTopology({ providers = [], activeRequests = [], lastProvider = "", errorProvider = "" }) {
-  // Serialize to stable string keys so useMemo only re-runs when values actually change
-  const activeKey = useMemo(
-    () => activeRequests.map((r) => r.provider?.toLowerCase()).filter(Boolean).sort().join(","),
-    [activeRequests]
-  );
-  const lastKey = lastProvider?.toLowerCase() || "";
-  const errorKey = errorProvider?.toLowerCase() || "";
+export default function ProviderTopology({ providers = [], activeProviders = [], errorProvider = "" }) {
+  const reduceMotion = usePrefersReducedMotion();
+  const { nodes: layoutNodes, edges } = useMemo(() => {
+    const activeSet = new Set(activeProviders.map((id) => id.toLowerCase()));
+    const errorSet = new Set(errorProvider ? [errorProvider.toLowerCase()] : []);
+    return buildLayout(providers, activeSet, errorSet, reduceMotion);
+  }, [providers, activeProviders, errorProvider, reduceMotion]);
 
-  const rawActiveSet = useMemo(() => new Set(activeKey ? activeKey.split(",") : []), [activeKey]);
-  const lastSet = useMemo(() => new Set(lastKey ? [lastKey] : []), [lastKey]);
-  const errorSet = useMemo(() => new Set(errorKey ? [errorKey] : []), [errorKey]);
-
-  // Track firstSeen per active provider; drop provider if running too long (BE stuck)
-  const firstSeenRef = useRef({});
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    const seen = firstSeenRef.current;
-    const now = Date.now();
-    for (const p of rawActiveSet) {
-      if (!seen[p]) seen[p] = now;
+  // Carry xyflow's own measurements across layout rebuilds. buildLayout returns
+  // fresh node objects on every activity change; without `measured` on them,
+  // xyflow discards each node's size and handle bounds, hides the node and
+  // drops its edges until a ResizeObserver re-measure that can be missed
+  // (see MeasurementGuard). Persisting the reported dimensions keeps nodes
+  // measured, edges drawn and fitView aware of every node.
+  const [measuredById, setMeasuredById] = useState({});
+  const onNodesChange = useCallback((changes) => {
+    const updates = {};
+    let any = false;
+    for (const c of changes) {
+      if (c.type === "dimensions" && c.dimensions?.width > 0 && c.dimensions?.height > 0) {
+        updates[c.id] = { width: c.dimensions.width, height: c.dimensions.height };
+        any = true;
+      }
     }
-    for (const p of Object.keys(seen)) {
-      if (!rawActiveSet.has(p)) delete seen[p];
-    }
-  }, [rawActiveSet]);
-
-  useEffect(() => {
-    if (rawActiveSet.size === 0) return;
-    const id = setInterval(() => setTick((t) => t + 1), FE_ACTIVE_TICK_MS);
-    return () => clearInterval(id);
-  }, [rawActiveSet]);
-
-  const activeSet = useMemo(() => {
-    const now = Date.now();
-    const filtered = new Set();
-    for (const p of rawActiveSet) {
-      const ts = firstSeenRef.current[p];
-      if (!ts || now - ts < FE_ACTIVE_TIMEOUT_MS) filtered.add(p);
-    }
-    return filtered;
-  }, [rawActiveSet, tick]);
-
-  const { nodes, edges } = useMemo(
-    () => buildLayout(providers, activeSet, lastSet, errorSet),
-    [providers, activeSet, lastSet, errorSet]
+    if (!any) return;
+    setMeasuredById((prev) => {
+      const changed = Object.entries(updates).some(([id, d]) => prev[id]?.width !== d.width || prev[id]?.height !== d.height);
+      return changed ? { ...prev, ...updates } : prev;
+    });
+  }, []);
+  const nodes = useMemo(
+    () => layoutNodes.map((n) => (measuredById[n.id] ? { ...n, measured: measuredById[n.id] } : n)),
+    [layoutNodes, measuredById]
   );
 
   // Stable key — only remount when provider list changes
@@ -421,11 +439,18 @@ export default function ProviderTopology({ providers = [], activeRequests = [], 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    let timer;
     const ro = new ResizeObserver(() => {
-      if (rfInstance.current) rfInstance.current.fitView(fitOpts);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (rfInstance.current) rfInstance.current.fitView(fitOpts);
+      }, 120);
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      clearTimeout(timer);
+      ro.disconnect();
+    };
   }, []);
 
   // Re-fit when node count/layout changes
@@ -437,7 +462,7 @@ export default function ProviderTopology({ providers = [], activeRequests = [], 
   }, [nodes.length]);
 
   return (
-    <div ref={containerRef} className="h-[320px] w-full min-w-0 rounded-lg border border-border bg-bg-subtle/30 sm:h-[480px]">
+    <div ref={containerRef} className="h-[320px] w-full min-w-0 rounded-[14px] lg-surface lg-pane-flow sm:h-[480px]">
       {providers.length === 0 ? (
         <div className="h-full flex items-center justify-center text-text-muted text-sm">
           No providers connected
@@ -447,6 +472,7 @@ export default function ProviderTopology({ providers = [], activeRequests = [], 
           key={providersKey}
           nodes={nodes}
           edges={edges}
+          onNodesChange={onNodesChange}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           fitView
@@ -465,8 +491,14 @@ export default function ProviderTopology({ providers = [], activeRequests = [], 
           elementsSelectable={false}
         >
           <Controls showInteractive={false} className="react-flow-controls-custom" />
+          <MeasurementGuard />
         </ReactFlow>
       )}
+      <div className="mt-2 flex flex-wrap items-center gap-3 px-1 text-[11px] text-text-muted">
+        <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-4 rounded-full bg-gradient-to-r from-primary to-cyan-400" />Active</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-4 rounded-full bg-red-500" />Error</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-4 rounded-full bg-border" />Idle</span>
+      </div>
     </div>
   );
 }
@@ -477,11 +509,6 @@ ProviderTopology.propTypes = {
     provider: PropTypes.string,
     name: PropTypes.string,
   })),
-  activeRequests: PropTypes.arrayOf(PropTypes.shape({
-    provider: PropTypes.string,
-    model: PropTypes.string,
-    account: PropTypes.string,
-  })),
-  lastProvider: PropTypes.string,
+  activeProviders: PropTypes.arrayOf(PropTypes.string),
   errorProvider: PropTypes.string,
 };

@@ -39,8 +39,12 @@ export default function Navigation() {
           >
             Get Started
           </button>
-          <button 
-            className="md:hidden text-white"
+          <button
+            type="button"
+            className="md:hidden text-white p-2 -mr-2"
+            aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="landing-mobile-menu"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
             <span className="material-symbols-outlined">{mobileMenuOpen ? "close" : "menu"}</span>

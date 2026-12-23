@@ -13,7 +13,7 @@ export default function Footer() {
               <BrandMark size="sm" />
               <h3 className="text-white text-lg font-bold">Duwn</h3>
             </div>
-            <p className="text-gray-500 text-sm max-w-xs mb-6">
+            <p className="text-white/50 text-sm max-w-xs mb-6">
               The unified endpoint for AI generation. Connect, route, and manage your AI providers with ease.
             </p>
             <div className="flex gap-4">

@@ -56,6 +56,18 @@ describe("scoped system prompt routing", () => {
     fx.settings.customPromptEnabled = true; fx.settings.customPrompt = "legacy text";
     await run("openai/b"); expect(fx.calls[0].customPrompt).toBe("legacy text");
   });
+  it("keeps the client system message alone when the default is off", async () => {
+    const policy = fx.settings.systemPromptPolicy;
+    policy.defaultBinding = { mode: "off", profileId: "global" };
+    policy.comboBindings = {};
+    policy.modelBindings = {};
+    fx.settings.customPromptEnabled = true;
+    fx.settings.customPrompt = "stale legacy text";
+
+    expect((await run("openai/b")).status).toBe(200);
+    expect(fx.calls[0].customPromptEnabled).toBe(false);
+    expect(fx.calls[0].body.messages[0].content).toBe("client");
+  });
   it("capacity adapter resolves the binding of the model actually selected", async () => {
     fx.settings.capacityAdapter = { vision: { enabled: true, models: ["openai/gpt-4o"] } };
     fx.settings.systemPromptPolicy.modelBindings["openai/gpt-4o"] = binding("model");

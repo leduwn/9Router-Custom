@@ -78,7 +78,8 @@ describe("apiKeys access columns: upgrade from the previous schema", () => {
     await db.importDb(await db.exportDb());
     expect(await db.getApiKeyById("k1")).toMatchObject({ ...policy, dailyTokenLimit: 300, access });
     const backups = fs.readdirSync(path.join(tempDir, "db", "backups"));
-    expect(backups.some((d) => d.startsWith("schema-4-to-5"))).toBe(true);
+    const { SCHEMA_VERSION } = await import("@/lib/db/schema.js");
+    expect(backups.some((d) => d.startsWith(`schema-4-to-${SCHEMA_VERSION}`))).toBe(true);
   });
 
   it("adds the columns, keeps every row, and reads every existing key as unrestricted", async () => {
@@ -86,7 +87,7 @@ describe("apiKeys access columns: upgrade from the previous schema", () => {
     const { db, adapter } = await boot();
 
     const cols = adapter.all(`PRAGMA table_info(apiKeys)`).map((c) => c.name);
-    expect(cols).toEqual(expect.arrayContaining(["accessRestricted", "accessAllow"]));
+    expect(cols).toEqual(expect.arrayContaining(["accessRestricted", "accessAllow", "note"]));
 
     const keys = await db.getApiKeys();
     expect(keys.map((k) => [k.id, k.name, k.isActive, k.access])).toEqual([
@@ -97,8 +98,9 @@ describe("apiKeys access columns: upgrade from the previous schema", () => {
     expect((await db.getApiKeyByKey("sk-legacy-one")).access.restricted).toBe(false);
 
     // The schema bump took the pre-change safety backup.
+    const { SCHEMA_VERSION } = await import("@/lib/db/schema.js");
     const backups = fs.readdirSync(path.join(tempDir, "db", "backups"));
-    expect(backups.some((d) => d.startsWith("schema-1-to-5"))).toBe(true);
+    expect(backups.some((d) => d.startsWith(`schema-1-to-${SCHEMA_VERSION}`))).toBe(true);
   });
 
   it("persists access through update, new keys default to unrestricted", async () => {

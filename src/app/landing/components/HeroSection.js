@@ -14,13 +14,13 @@ export default function HeroSection() {
         </div>
 
         {/* Main heading */}
-        <h1 className="text-5xl md:text-7xl font-black leading-[1.1] tracking-tight">
+        <h1 className="text-5xl md:text-7xl font-semibold leading-[1.1] tracking-tight">
           One Endpoint for <br/>
           <span className="text-[#2188ff]">All AI Providers</span>
         </h1>
 
         {/* Description */}
-        <p className="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto font-light">
+        <p className="text-lg md:text-xl text-white/60 max-w-2xl mx-auto font-light">
           AI endpoint proxy with web dashboard - A JavaScript port of CLIProxyAPI. Works seamlessly with Claude Code, OpenAI Codex, Cline, RooCode, and other CLI tools.
         </p>
 

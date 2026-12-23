@@ -33,7 +33,7 @@ export {
 // API keys
 export {
   getApiKeys, getApiKeyById, getApiKeyByKey, createApiKey, updateApiKey,
-  deleteApiKey, validateApiKey, incrementUsedTokens,
+  deleteApiKey, validateApiKey, incrementUsedTokens, getApiKeyPeriodUsage,
 } from "./repos/apiKeysRepo.js";
 
 // Combos
@@ -61,8 +61,8 @@ export {
 
 // Usage
 export {
-  statsEmitter, trackPendingRequest, getActiveRequests,
-  saveRequestUsage, getUsageHistory, getUsageStats, getChartData,
+  statsEmitter, trackPendingRequest, getActiveRequests, getActiveProviders,
+  saveRequestUsage, getUsageHistory, getUsageStats, getKeyUsage, getChartData,
   appendRequestLog, getRecentLogs,
 } from "./repos/usageRepo.js";
 
@@ -85,6 +85,9 @@ export async function exportDb() {
       id: r.id,
       key: r.key,
       name: r.name,
+      note: r.note || null,
+      limit: r.limitType ? { type: r.limitType, value: r.limitValue, reset: r.limitReset } : null,
+      expiresAt: r.expiresAt || null,
       machineId: r.machineId,
       isActive: r.isActive === 1,
       tokenLimit: r.tokenLimit == null ? null : Number(r.tokenLimit),
@@ -130,7 +133,7 @@ export async function importDb(payload) {
     db.run(`DELETE FROM proxyPools`);
     db.run(`DELETE FROM apiKeys`);
     db.run(`DELETE FROM combos`);
-    db.run(`DELETE FROM kv WHERE scope IN ('modelAliases', 'customModels', 'mitmAlias', 'pricing')`);
+    db.run(`DELETE FROM kv WHERE scope IN ('modelAliases', 'customModels', 'mitmAlias', 'pricing', 'providerModels')`);
 
     // Settings
     if (payload.settings) {
@@ -172,8 +175,8 @@ export async function importDb(payload) {
         `INSERT OR REPLACE INTO apiKeys(
           id, key, name, machineId, isActive, tokenLimit, usedTokens, allowedModels,
           dailyTokenLimit, dailyResetTime, hourlyTokenLimit, hourlyResetMinute, createdAt,
-          accessRestricted, accessAllow
-        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          accessRestricted, accessAllow, note, limitType, limitValue, limitReset, expiresAt
+        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           k.id,
           k.key,
@@ -190,6 +193,11 @@ export async function importDb(payload) {
           k.createdAt || new Date().toISOString(),
           cols.accessRestricted,
           cols.accessAllow,
+          k.note || null,
+          k.limit?.type ?? null,
+          k.limit?.value ?? null,
+          k.limit?.reset ?? null,
+          k.expiresAt || null,
         ]
       );
     }

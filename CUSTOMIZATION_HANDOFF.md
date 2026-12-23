@@ -963,6 +963,8 @@ Schema version:     5
 
 ## 16. Nhật ký update
 
+UPD-010 — ĐANG PHÂN TÍCH. Upstream v0.5.123 / 5ae63d22 → v0.6.5 / e6214d74. Custom fcd33c19, nhánh codex/update-v0.6.5. Mặc định System Prompts đang tắt trên cả ba instance. Giữ các gán riêng đã lưu.
+
 Đây là phần phải được cập nhật trong lúc làm việc, không chỉ sau khi code xong. Bản ghi mới nhất đặt trên cùng. Khi một đợt hoàn thành, giữ nguyên bản ghi đó và tạo bản ghi mới phía trên cho lần tiếp theo.
 
 ### GOOGLE-403 — Antigravity và Gemini API (2026-11-18)
@@ -973,7 +975,7 @@ Schema version:     5
 - Chuyển sang luồng chính thức: vào **Providers → Gemini**, nhập key AI Studio/Google Cloud, chạy **Test** và lấy model theo danh sách Google cấp cho project. Nếu key có quyền phù hợp, có thể đặt `gemini/gemini-3.8-flash` cho combo `bot` sau khi đồng ý chi phí. Vertex AI là lựa chọn khi dùng project và IAM của Google Cloud. Không dùng lại Antigravity OAuth token cho các phương án này.
 - Xác minh mã: 219/219 kiểm thử mục tiêu đạt; chưa đổi provider key, combo hoặc chính sách Google Cloud trên VPS.
 
-### UPD-010 — Chờ bản upstream kế tiếp
+### UPD-010 — Đồng bộ v0.6.5
 
 - Base upstream: `v0.5.123` / `5ae63d22`. Base code custom đã triển khai: `13299a5f` sau System Prompts (GitHub main; các commit tài liệu sau đó không thay runtime).
 
