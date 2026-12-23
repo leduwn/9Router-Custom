@@ -27,7 +27,7 @@ export function KeyAccessSummary({ access, onEdit }) {
   );
 }
 
-// Draft only. Nothing changes on the server until the key editor is saved.
+// The caller decides when to persist changes.
 export default function KeyAccessControls({ access, onChange, pickerOpen, setPickerOpen }) {
   const [activeProviders, setActiveProviders] = useState([]);
   const [modelAliases, setModelAliases] = useState({});

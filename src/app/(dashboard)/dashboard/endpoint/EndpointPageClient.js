@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import PropTypes from "prop-types";
 import { Card, Button, Input, Modal, CardSkeleton, Toggle, ConfirmModal } from "@/shared/components";
+import { KEY_ACCESS_UNRESTRICTED } from "@/shared/constants/keyAccess";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import {
   TUNNEL_BENEFITS,
@@ -59,6 +60,7 @@ function validateQuotaSchedule(dailyResetTime, hourlyResetMinute) {
 
 export default function APIPageClient({ machineId }) {
   const [keys, setKeys] = useState([]);
+  const [accessPickerKeyId, setAccessPickerKeyId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [newKeyName, setNewKeyName] = useState("");
@@ -837,6 +839,21 @@ export default function APIPageClient({ machineId }) {
     }
   };
 
+  const handleChangeKeyAccess = (key, access) => {
+    if (access.restricted && !key.access?.restricted) {
+      setConfirmState({
+        title: "Restrict API Key",
+        message: `Restrict API key "${key.name}"?\n\nIt will only be able to call the combos and models you add. Until you add one, it can call nothing.`,
+        onConfirm: () => {
+          setConfirmState(null);
+          return handleUpdateKeyAccess(key.id, access);
+        },
+      });
+      return;
+    }
+    return handleUpdateKeyAccess(key.id, access);
+  };
+
   const maskKey = (fullKey) => {
     if (!fullKey || fullKey.length <= 10) return fullKey || "";
     return fullKey.slice(0, 6) + "•".repeat(fullKey.length - 10) + fullKey.slice(-4);
@@ -1274,16 +1291,10 @@ export default function APIPageClient({ machineId }) {
                       <p className="text-xs text-orange-500 mt-1">Paused</p>
                     )}
                     <KeyAccessControls
-                      apiKey={key}
-                      onChange={(access) => handleUpdateKeyAccess(key.id, access)}
-                      onRequestRestrict={() => setConfirmState({
-                        title: "Restrict API Key",
-                        message: `Restrict API key "${key.name}"?\n\nIt will only be able to call the combos and models you add. Until you add one, it can call nothing.`,
-                        onConfirm: async () => {
-                          setConfirmState(null);
-                          handleUpdateKeyAccess(key.id, { restricted: true, allow: key.access?.allow || [] });
-                        }
-                      })}
+                      access={key.access ?? KEY_ACCESS_UNRESTRICTED}
+                      onChange={(access) => handleChangeKeyAccess(key, access)}
+                      pickerOpen={accessPickerKeyId === key.id}
+                      setPickerOpen={(open) => setAccessPickerKeyId(open ? key.id : null)}
                     />
                   </div>
                   <div className="flex items-center gap-2 shrink-0 pt-0.5">
